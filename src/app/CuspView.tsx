@@ -1,5 +1,6 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import type { CuspSection } from "../davis/cuspSections";
+import { cuspColor } from "../render/cuspPalette";
 import { generatorColor, type SceneGenerator } from "../render/SceneView";
 
 /**
@@ -42,10 +43,11 @@ export function CuspView(props: CuspViewProps) {
       </header>
       <div className="cell-atlas-scroll">
         <div className="cell-atlas-grid cusp-view-grid">
-          {cusps.map((cusp) => (
+          {cusps.map((cusp, index) => (
             <CuspCard
               key={cusp.id}
               cusp={cusp}
+              accent={cuspColor(index, colorScheme)}
               colors={colors}
               labelByPoint={props.labelByPoint}
               selectedPointId={props.selectedPointId}
@@ -60,6 +62,8 @@ export function CuspView(props: CuspViewProps) {
 
 const CuspCard = memo(function CuspCard(props: {
   cusp: CuspSection;
+  /** The cusp's colour, shared with the Glued cells and Inside views. */
+  accent: string;
   colors: string[];
   labelByPoint: Map<string, string>;
   selectedPointId?: string;
@@ -87,7 +91,10 @@ const CuspCard = memo(function CuspCard(props: {
   }, [cusp]);
   const { map, size } = geometry;
   return (
-    <figure className="cell-atlas-card cusp-view-card">
+    <figure
+      className="cell-atlas-card cusp-view-card"
+      style={{ "--cusp-color": props.accent } as CSSProperties}
+    >
       <svg
         className="cell-atlas-svg"
         viewBox={`0 0 ${size} ${size}`}
@@ -156,6 +163,7 @@ const CuspCard = memo(function CuspCard(props: {
         })}
       </svg>
       <figcaption className="cell-atlas-card-caption">
+        <span className="cusp-view-swatch" aria-hidden="true" />
         Cusp {cusp.id.slice(4)} · {cusp.vertexType} · {cusp.triangles.length}{" "}
         triangles · {cusp.orientable ? "torus" : "Klein bottle"}
       </figcaption>

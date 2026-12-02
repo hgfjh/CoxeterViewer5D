@@ -239,7 +239,8 @@ made of 24 ideal cubes, and match it with `bar X`.
 5. Choose **Inside**. Drag to look and fly with `W A S D` (on a touch screen,
    hold **Forward**, **Back**, **Up** or **Down**). The heads-up display
    names the cell you are in. When you cross a face, the cell label changes to
-   the glued neighbour. The coloured balls are the cusps, one colour per cusp.
+   the glued neighbour. The coloured balls are the cusps, in the same colours
+   as in Glued cells and Cusps.
 
 The counts are worked out in
 [math.md](math.md#the-cover-as-a-hyperbolic-manifold). Which parts of each

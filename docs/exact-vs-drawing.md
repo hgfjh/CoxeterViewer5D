@@ -89,7 +89,7 @@ These views draw the cover as a hyperbolic manifold `M = H \ H^3`. See
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Glued cells | chamber polyhedra and their positions in the Klein model; face pairings; which cusp each ideal vertex belongs to                 | which fundamental domain (the Dirichlet-style choice of chambers); the scale; the dual-complex overlay's positions          |
 | Cusps       | the cusps (orbits of the vertex stabiliser); each cross-section's triangles, side pairings and orientability; the triangle shape | the scale (horosphere height); the shape of the developed domain, which depends on the order in which triangles were placed |
-| Inside      | the tiling of `H^3` seen from a point of `M`; which cell of `M` each chamber covers; which cusp each horoball belongs to         | horoball size; edge width; face tint; fog; the cutoff at distance 7 and 64 crossings; the colours                           |
+| Inside      | the tiling of `H^3` seen from a point of `M`; which cell of `M` each chamber covers; which cusp each horoball belongs to         | horoball size and shading; edge width; face tint; fog; the cutoff at distance 7 and 64 crossings; the colours               |
 
 "Exact" means exact up to floating point: positions come from the reflection
 data in double precision, and the inside view traces rays in single precision
