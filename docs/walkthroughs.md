@@ -220,6 +220,32 @@ The spread drawing retains the exact 24 vertices, 72 edges, cell IDs, and cyclic
 attaching words. Its interior folds make crowded disks readable; they do not
 split `bar X` into separate polygons.
 
+## See The Ideal Cube Cover As A Manifold
+
+Goal: see the `S4` cover of the ideal 3-cube as a cusped hyperbolic manifold
+made of 24 ideal cubes, and match it with `bar X`.
+
+1. In **Source Coxeter system**, choose **Ideal 3-cube, all m=3 (S4 cover)**.
+   Keep the **Davis complex** view.
+2. Above the scene, choose **Glued cells**. The badge reads
+   `24 cells, 49 face pairings, 20 cusps (Klein model)`. Faces with the same
+   tag (`a` and `a′`) are glued; ideal vertices are coloured by cusp.
+3. Turn on **Show the dual complex**. Each cube gets a vertex at its centre,
+   each face an edge through it, and each cube edge a hexagon around it. This is
+   `bar X`.
+4. Choose **Cusps**. Each card is one cusp's horosphere section: 16 hexagons
+   of 6 triangles and 4 larger domains of 24. Sides with the same letter are
+   glued, so each card is a torus. Click a triangle to select its cube.
+5. Choose **Inside**. Drag to look and fly with `W A S D` (on a touch screen,
+   hold **Forward**, **Back**, **Up** or **Down**). The heads-up display
+   names the cell you are in. When you cross a face, the cell label changes to
+   the glued neighbour. The coloured balls are the cusps, one colour per cusp.
+
+The counts are worked out in
+[math.md](math.md#the-cover-as-a-hyperbolic-manifold). Which parts of each
+picture are exact is listed in
+[exact-vs-drawing.md](exact-vs-drawing.md#the-glued-cells-cusps-and-inside-views).
+
 ## Open The Closed C(4,4;2,2;3,3) Example
 
 Goal: see a closed hyperbolic 3-manifold cover and its 42 walls in the viewer.

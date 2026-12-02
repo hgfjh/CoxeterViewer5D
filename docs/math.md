@@ -649,3 +649,113 @@ incidence is exact; the coordinates are a drawing.
 Certified interval coordinates and projection bounds support only the claims
 listed in their certificate scopes. They do not turn the browser mesh into an
 exact embedded model.
+
+## The Cover As A Hyperbolic Manifold
+
+For a torsion-free subgroup `H` of a reflection group `W` acting on `H^3`, the
+quotient `M = H \ H^3` is a hyperbolic 3-manifold tiled by `[W : H]` copies of
+the fundamental chamber `P`. The Davis-view buttons **Glued cells**, **Cusps**
+and **Inside** show `M` from this side. They need reflection data in `H^3` and
+a cover. Everything below uses the finite action of `W` on the points `H \ W`,
+which is the same table that builds `hat X` and `bar X`.
+
+### The chamber as a polyhedron
+
+`src/geometry/chamberPolyhedron.ts` computes `P` from its facet normals
+`n_0, ..., n_{k-1}` (unit spacelike, outward: `<x, n_i> <= 0` inside). A vertex
+is a nonzero `v` with `<v, n_a> = <v, n_b> = <v, n_c> = 0` for three facets and
+`<v, n_l> <= 0` for all the others. It is finite if `<v, v> < 0` and ideal, a
+point at infinity, if `<v, v> = 0`. Edges and faces follow from the
+incidences. For the ideal 3-cube this gives the eight ideal corners of
+`|x_i| <= 1/sqrt(3)` in Klein coordinates, as in the golden example above.
+
+The coordinates are exact up to the floating-point normals. Incidences are
+decided with a tolerance of `1e-7`.
+
+### Primal and dual pictures
+
+`bar X` and the Davis complex are dual to the tiling of `M`:
+
+| Tiling of `M`                                | `bar X`                                                   |
+| -------------------------------------------- | --------------------------------------------------------- |
+| chamber `p P`                                | vertex `p`                                                |
+| face on facet `k`, shared by `p` and `p s_k` | edge labelled `s_k`                                       |
+| edge on facets `i, j` (finite `m_ij`)        | relation `2 m_ij`-gon                                     |
+| ideal vertex                                 | cusp: no cell, since its link is Euclidean, not spherical |
+
+The edges of `M` over an edge type `{i, j}` correspond to the orbits of
+`<s_i, s_j>` on `H \ W`. For the ideal cube's `S4` cover, each orbit has 6
+points, so there are `24 / 6 = 4` edges of each type. These are the four
+hexagons per finite pair in `bar X`.
+
+**Glued cells** draws the unit cell `D`, one chamber `w P` for each point. The
+chambers are chosen Dirichlet-style: nearest to the basepoint chamber first,
+each joined to an earlier one along a face, so the joins form a spanning tree.
+Each chamber is `rho(w) P`, drawn in the Klein model after a boost that puts
+the basepoint chamber at the centre. For the ideal cube, `M` has
+`24 * 6 / 2 = 72` faces. The tree uses `23` of them, so `49` face pairs are
+left on the boundary of `D`, and the view tags these. The chambers' positions
+are exact. Which fundamental domain is drawn is a choice.
+
+### Cusp cross-sections
+
+Let `v` be an ideal vertex of `P` on facets `T = {a, b, c}`. A small horosphere
+about `v` meets `P` in a Euclidean triangle with angles `pi/m_ab`, `pi/m_bc`
+and `pi/m_ca`. These sum to `pi` exactly because `v` is ideal. Its stabiliser
+`<T>` is a Euclidean triangle group.
+
+The cusps of `M` over `v` correspond to the double cosets `H \ W / <T>`, that
+is, to the orbits of `<T>` on the points of `H \ W`. An orbit `O` gives a cusp
+whose cross-section is `|O|` triangles glued along their sides. That
+cross-section is a closed Euclidean surface, a torus or a Klein bottle; the
+view decides which from the parity of the reflections used to place the
+triangles.
+
+`src/davis/cuspSections.ts` develops each orbit in the plane. It places one
+triangle per point, reflecting across sides and always adding the unplaced
+triangle nearest the first one. Sides left unmatched become paired outline
+tags. Up to scale, the result is the exact shape of the cross-section. The
+horosphere's height, and so the scale, is arbitrary.
+
+For the ideal cube's `S4` cover there are `8 * 24 = 192` triangles:
+
+- **Triangle-type vertices** `{ij, ik, jk}`: four of them. Their generators map
+  onto an `S3`, so the orbits have 6 points, giving `4 * 4 = 16` cusps of 6
+  triangles.
+- **Star-type vertices** `{ij, ik, il}`: four of them. Their generators map
+  onto all of `S4`, giving 4 cusps of 24 triangles.
+
+That makes 20 cusps, all tori. They must be tori, because `M` is orientable:
+each generator maps to an odd permutation, so every word in the kernel `H` has
+even length and preserves orientation. A closed cover such as C44 has no ideal
+vertices and no cusps.
+
+### The view from inside
+
+`src/render/insideView.ts` ray traces `M`, as in Weeks's _Curved Spaces_ and
+SnapPy's inside view. A ray is the geodesic
+`x(t) = cosh(t) x + sinh(t) w`, with `<x, x> = -1`, `<w, w> = 1` and
+`<x, w> = 0`. Each pixel's ray stays in `P` throughout:
+
+- When the ray meets facet `k`, both `x` and `w` are reflected across `n_k`.
+  The next chamber of the tiling is the mirror image of this one.
+- The cell of `M` changes from `p` to `p s_k`, read from the action table.
+
+The picture is therefore the true tiling of `H^3` by chambers, seen from a
+point of `M`. Each chamber is labelled by the cell of `M` it covers, so a
+repeated label or colour is the gluing seen directly.
+
+A cusp is drawn as a horoball `{x : -<x, u> <= h}`, where `u` is the ideal
+vertex as a null vector with `u_0 = 1` in the boosted coordinates. Reflections
+across facets through `u` fix `u`, so a horoball continues correctly across
+chambers. The ball takes the colour of the cusp of `M` that it belongs to.
+
+Not exact:
+
+- the horoball size `h = 0.12`;
+- the edge width;
+- the face tint and the fog;
+- the cutoffs at hyperbolic distance 7 and 64 crossings.
+
+These cutoffs only stop rays early. Past distance 7, tiles are smaller than a
+pixel.

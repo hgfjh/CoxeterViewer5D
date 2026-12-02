@@ -17,6 +17,7 @@ literature. Background and proofs are in [math.md](math.md).
 | Lawful cell  | A relation polygon whose directed boundary is the union of two positive paths from one source to one sink.    |
 | Gamma        | The defining Coxeter graph: one vertex per generator and one edge per finite rank-two relation.               |
 | Projection   | Chamber barycenters drawn in three dimensions from supplied reflection data.                                  |
+| Glued cells  | The cover's chambers drawn as hyperbolic polyhedra and glued; the dual of `bar X`.                            |
 
 ## Standard Presentation Complex `X`
 
@@ -135,6 +136,21 @@ A 3D drawing obtained from hyperbolic reflection data. Klein and Poincare maps
 produce full-dimensional model coordinates; selecting three axes or applying
 PCA can then lose metric and incidence visibility. Projection status must not
 be read as an exact embedded 3D complex.
+
+## Glued Cells, Cusp, Horoball
+
+- **Glued cells:** the unit cell drawn as actual hyperbolic polyhedra (for the
+  ideal cube, 24 ideal cubes) in the Klein model, with tags on the faces that
+  the subgroup glues. It is the primal picture; `bar X` is its dual.
+- **Cusp:** an end of a finite-volume manifold `M`, coming from an ideal
+  vertex of the chamber. Its cross-section is a flat torus or Klein bottle,
+  tiled by Euclidean triangles, one per chamber around it.
+- **Horoball:** the region about an ideal point bounded by a horosphere, a
+  surface on which the hyperbolic metric is Euclidean. The Inside view draws
+  cusps as horoballs.
+- **Inside view:** a first-person ray-traced picture of `M` from a point in
+  it. Rays crossing a face move to the neighbouring chamber; repeated cell
+  labels show the gluing.
 
 ## Certified Data, Exact Incidence, Browser Diagnostic, Drawing
 
