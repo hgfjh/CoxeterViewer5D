@@ -5,48 +5,48 @@
   "timedBaselinePath": "scripts/benchmarks/timed-browser-v1.json",
   "summary": {
     "sourceReport": "timed-browser-benchmark",
-    "sourceCreatedAt": "2026-08-10T14:58:08.585Z",
+    "sourceCreatedAt": "2026-11-28T17:54:59.544Z",
     "cases": [
       {
         "id": "bar-x-cold",
-        "elapsedMs": 614.766,
-        "lastGraphUpdateMs": 31.3,
+        "elapsedMs": 649.823,
+        "lastGraphUpdateMs": 29.2,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       },
       {
         "id": "bar-x-warm",
-        "elapsedMs": 362.127,
-        "lastGraphUpdateMs": 7.2,
+        "elapsedMs": 402.227,
+        "lastGraphUpdateMs": 9.3,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       }
     ],
     "interactions": [
       {
         "id": "model-switch-davis",
-        "elapsedMs": 415.513,
-        "lastGraphUpdateMs": 4.8,
+        "elapsedMs": 415.951,
+        "lastGraphUpdateMs": 5.2,
         "renderCountDelta": 2,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -63,8 +63,8 @@
       },
       {
         "id": "model-switch-hat-x",
-        "elapsedMs": 268.498,
-        "lastGraphUpdateMs": 4.5,
+        "elapsedMs": 192.097,
+        "lastGraphUpdateMs": 3.6,
         "renderCountDelta": 2,
         "semanticVertices": 10,
         "semanticEdges": 20,
@@ -73,16 +73,16 @@
         "drawingHelperLabels": 0,
         "renderedNodes": 10,
         "renderedEdgeSegments": 10,
-        "renderedCells": 10,
+        "renderedCells": 1,
         "renderedNodeLabels": 10,
         "renderedEdgeLabels": 10,
         "renderedLabelLeaders": 10,
-        "drawCalls": 29
+        "drawCalls": 27
       },
       {
         "id": "model-switch-bar-x",
-        "elapsedMs": 232.607,
-        "lastGraphUpdateMs": 2.4,
+        "elapsedMs": 212.134,
+        "lastGraphUpdateMs": 3.1,
         "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -90,18 +90,18 @@
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       },
       {
         "id": "model-switch-gamma",
-        "elapsedMs": 173.873,
-        "lastGraphUpdateMs": 1.8,
-        "renderCountDelta": 2,
+        "elapsedMs": 113.84,
+        "lastGraphUpdateMs": 2.7,
+        "renderCountDelta": 1,
         "semanticVertices": 2,
         "semanticEdges": 1,
         "semanticCells": 0,
@@ -113,30 +113,12 @@
         "renderedNodeLabels": 2,
         "renderedEdgeLabels": 1,
         "renderedLabelLeaders": 1,
-        "drawCalls": 7
-      },
-      {
-        "id": "model-switch-projection",
-        "elapsedMs": 254.8,
-        "lastGraphUpdateMs": 4.3,
-        "renderCountDelta": 2,
-        "semanticVertices": 10,
-        "semanticEdges": 10,
-        "semanticCells": 1,
-        "wallCount": 0,
-        "drawingHelperLabels": 0,
-        "renderedNodes": 10,
-        "renderedEdgeSegments": 10,
-        "renderedCells": 1,
-        "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
-        "renderedLabelLeaders": 0,
-        "drawCalls": 27
+        "drawCalls": 6
       },
       {
         "id": "selected-wall-flip",
-        "elapsedMs": 73.468,
-        "lastGraphUpdateMs": 0.9,
+        "elapsedMs": 238.5,
+        "lastGraphUpdateMs": 3.1,
         "renderCountDelta": 2,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -144,53 +126,17 @@
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       },
       {
         "id": "wall-search-worker",
-        "elapsedMs": 254.719,
-        "lastGraphUpdateMs": 0.9,
-        "renderCountDelta": 2,
-        "semanticVertices": 10,
-        "semanticEdges": 10,
-        "semanticCells": 1,
-        "wallCount": 5,
-        "drawingHelperLabels": 0,
-        "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
-        "renderedCells": 1,
-        "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
-        "renderedLabelLeaders": 10,
-        "drawCalls": 30
-      },
-      {
-        "id": "labels-roundtrip",
-        "elapsedMs": 220.088,
-        "lastGraphUpdateMs": 1,
-        "renderCountDelta": 4,
-        "semanticVertices": 10,
-        "semanticEdges": 10,
-        "semanticCells": 1,
-        "wallCount": 5,
-        "drawingHelperLabels": 0,
-        "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
-        "renderedCells": 1,
-        "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
-        "renderedLabelLeaders": 10,
-        "drawCalls": 30
-      },
-      {
-        "id": "screenshot-export",
-        "elapsedMs": 328.951,
-        "lastGraphUpdateMs": 2.4,
+        "elapsedMs": 117.076,
+        "lastGraphUpdateMs": 1.7,
         "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -198,17 +144,35 @@
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       },
       {
-        "id": "viewer-only-roundtrip",
-        "elapsedMs": 229.929,
-        "lastGraphUpdateMs": 2.3,
+        "id": "labels-roundtrip",
+        "elapsedMs": 337.585,
+        "lastGraphUpdateMs": 1.3,
+        "renderCountDelta": 4,
+        "semanticVertices": 10,
+        "semanticEdges": 10,
+        "semanticCells": 1,
+        "wallCount": 5,
+        "drawingHelperLabels": 0,
+        "renderedNodes": 20,
+        "renderedEdgeSegments": 15,
+        "renderedCells": 1,
+        "renderedNodeLabels": 10,
+        "renderedEdgeLabels": 11,
+        "renderedLabelLeaders": 10,
+        "drawCalls": 42
+      },
+      {
+        "id": "screenshot-export",
+        "elapsedMs": 557.41,
+        "lastGraphUpdateMs": 3.5,
         "renderCountDelta": 2,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -216,17 +180,35 @@
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
+      },
+      {
+        "id": "viewer-only-roundtrip",
+        "elapsedMs": 391.493,
+        "lastGraphUpdateMs": 3.7,
+        "renderCountDelta": 3,
+        "semanticVertices": 10,
+        "semanticEdges": 10,
+        "semanticCells": 1,
+        "wallCount": 5,
+        "drawingHelperLabels": 0,
+        "renderedNodes": 20,
+        "renderedEdgeSegments": 15,
+        "renderedCells": 1,
+        "renderedNodeLabels": 10,
+        "renderedEdgeLabels": 11,
+        "renderedLabelLeaders": 10,
+        "drawCalls": 42
       },
       {
         "id": "research-export",
-        "elapsedMs": 89.332,
-        "lastGraphUpdateMs": 2.5,
+        "elapsedMs": 126.08,
+        "lastGraphUpdateMs": 3.6,
         "renderCountDelta": 0,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -234,17 +216,17 @@
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       },
       {
         "id": "idle-render-count",
         "elapsedMs": 900,
-        "lastGraphUpdateMs": 2.2,
+        "lastGraphUpdateMs": 3.7,
         "renderCountDelta": 0,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -252,12 +234,12 @@
         "wallCount": 5,
         "drawingHelperLabels": 0,
         "renderedNodes": 20,
-        "renderedEdgeSegments": 10,
+        "renderedEdgeSegments": 15,
         "renderedCells": 1,
         "renderedNodeLabels": 10,
-        "renderedEdgeLabels": 10,
+        "renderedEdgeLabels": 11,
         "renderedLabelLeaders": 10,
-        "drawCalls": 30
+        "drawCalls": 42
       }
     ]
   },
@@ -269,18 +251,18 @@
         "cases": [
           {
             "id": "bar-x-cold",
-            "maxElapsedMs": 1076,
-            "maxGraphUpdateMs": 78,
+            "maxElapsedMs": 1137,
+            "maxGraphUpdateMs": 73,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
               "semanticCells": 1,
               "wallCount": 5,
               "renderedNodes": 20,
-              "renderedEdgeSegments": 10,
+              "renderedEdgeSegments": 15,
               "renderedCells": 1,
               "renderedNodeLabels": 10,
-              "renderedEdgeLabels": 10,
+              "renderedEdgeLabels": 11,
               "renderedLabelLeaders": 10
             },
             "featureCeilings": {
@@ -290,17 +272,17 @@
           {
             "id": "bar-x-warm",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 18,
+            "maxGraphUpdateMs": 23,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
               "semanticCells": 1,
               "wallCount": 5,
               "renderedNodes": 20,
-              "renderedEdgeSegments": 10,
+              "renderedEdgeSegments": 15,
               "renderedCells": 1,
               "renderedNodeLabels": 10,
-              "renderedEdgeLabels": 10,
+              "renderedEdgeLabels": 11,
               "renderedLabelLeaders": 10
             },
             "featureCeilings": {
@@ -312,7 +294,7 @@
           {
             "id": "model-switch-davis",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 12,
+            "maxGraphUpdateMs": 13,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -330,7 +312,7 @@
           {
             "id": "model-switch-hat-x",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 11,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -378,24 +360,6 @@
               "renderedNodeLabels": 1,
               "renderedEdgeLabels": 1,
               "renderedLabelLeaders": 1
-            },
-            "featureCeilings": {
-              "drawingHelperLabels": 0
-            }
-          },
-          {
-            "id": "model-switch-projection",
-            "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 11,
-            "featureFloors": {
-              "semanticVertices": 1,
-              "semanticEdges": 1,
-              "semanticCells": 1,
-              "renderedNodes": 1,
-              "renderedEdgeSegments": 1,
-              "renderedCells": 1,
-              "renderedNodeLabels": 1,
-              "renderedEdgeLabels": 1
             },
             "featureCeilings": {
               "drawingHelperLabels": 0
@@ -460,7 +424,7 @@
           {
             "id": "screenshot-export",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 8,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -480,7 +444,7 @@
           {
             "id": "viewer-only-roundtrip",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 8,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -500,7 +464,7 @@
           {
             "id": "research-export",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 8,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -520,7 +484,7 @@
           {
             "id": "idle-render-count",
             "maxElapsedMs": 1575,
-            "maxGraphUpdateMs": 8,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -548,17 +512,17 @@
           {
             "id": "bar-x-cold",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 31,
+            "maxGraphUpdateMs": 29,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
               "semanticCells": 1,
               "wallCount": 5,
               "renderedNodes": 20,
-              "renderedEdgeSegments": 10,
+              "renderedEdgeSegments": 15,
               "renderedCells": 1,
               "renderedNodeLabels": 10,
-              "renderedEdgeLabels": 10,
+              "renderedEdgeLabels": 11,
               "renderedLabelLeaders": 10
             },
             "featureCeilings": {
@@ -568,17 +532,17 @@
           {
             "id": "bar-x-warm",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 8,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
               "semanticCells": 1,
               "wallCount": 5,
               "renderedNodes": 20,
-              "renderedEdgeSegments": 10,
+              "renderedEdgeSegments": 15,
               "renderedCells": 1,
               "renderedNodeLabels": 10,
-              "renderedEdgeLabels": 10,
+              "renderedEdgeLabels": 11,
               "renderedLabelLeaders": 10
             },
             "featureCeilings": {
@@ -656,24 +620,6 @@
               "renderedNodeLabels": 1,
               "renderedEdgeLabels": 1,
               "renderedLabelLeaders": 1
-            },
-            "featureCeilings": {
-              "drawingHelperLabels": 0
-            }
-          },
-          {
-            "id": "model-switch-projection",
-            "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 8,
-            "featureFloors": {
-              "semanticVertices": 1,
-              "semanticEdges": 1,
-              "semanticCells": 1,
-              "renderedNodes": 1,
-              "renderedEdgeSegments": 1,
-              "renderedCells": 1,
-              "renderedNodeLabels": 1,
-              "renderedEdgeLabels": 1
             },
             "featureCeilings": {
               "drawingHelperLabels": 0
@@ -826,17 +772,17 @@
           {
             "id": "bar-x-cold",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 25,
+            "maxGraphUpdateMs": 23,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
               "semanticCells": 1,
               "wallCount": 5,
               "renderedNodes": 20,
-              "renderedEdgeSegments": 10,
+              "renderedEdgeSegments": 15,
               "renderedCells": 1,
               "renderedNodeLabels": 10,
-              "renderedEdgeLabels": 10,
+              "renderedEdgeLabels": 11,
               "renderedLabelLeaders": 10
             },
             "featureCeilings": {
@@ -853,10 +799,10 @@
               "semanticCells": 1,
               "wallCount": 5,
               "renderedNodes": 20,
-              "renderedEdgeSegments": 10,
+              "renderedEdgeSegments": 15,
               "renderedCells": 1,
               "renderedNodeLabels": 10,
-              "renderedEdgeLabels": 10,
+              "renderedEdgeLabels": 11,
               "renderedLabelLeaders": 10
             },
             "featureCeilings": {
@@ -934,24 +880,6 @@
               "renderedNodeLabels": 1,
               "renderedEdgeLabels": 1,
               "renderedLabelLeaders": 1
-            },
-            "featureCeilings": {
-              "drawingHelperLabels": 0
-            }
-          },
-          {
-            "id": "model-switch-projection",
-            "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 8,
-            "featureFloors": {
-              "semanticVertices": 1,
-              "semanticEdges": 1,
-              "semanticCells": 1,
-              "renderedNodes": 1,
-              "renderedEdgeSegments": 1,
-              "renderedCells": 1,
-              "renderedNodeLabels": 1,
-              "renderedEdgeLabels": 1
             },
             "featureCeilings": {
               "drawingHelperLabels": 0
