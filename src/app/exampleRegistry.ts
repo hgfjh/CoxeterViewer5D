@@ -118,25 +118,42 @@ const primaryExamples: ExampleRecord[] = [
   },
 ];
 
-// Catalogue JSON is kept in its own Vite chunk. Generating these records from
-// filenames prevents the certified family from drifting out of the picker as
-// cases are added or renamed.
-const eightFacetModules = import.meta.glob(
+// The certified 5D catalogues (16 eight-facet and 51 nine-facet polytopes)
+// are about 1.1 MB of JSON. They load on demand: the picker lists them from
+// their filenames, and a catalogue system is fetched and validated the first
+// time it is chosen. Generating the entries from filenames keeps the
+// certified families from drifting out of the picker as cases are added.
+const eightFacetLoaders = import.meta.glob(
   "../examples/tumarkin_5d_8facet_*.json",
-  {
-    eager: true,
-    import: "default",
-  },
-) as Record<string, unknown>;
+  { import: "default" },
+) as Record<string, () => Promise<unknown>>;
+const nineFacetLoaders = import.meta.glob(
+  "../examples/mazheng_5d_9facet_*.json",
+  { import: "default" },
+) as Record<string, () => Promise<unknown>>;
 
-const eightFacetExamples: ExampleRecord[] = Object.entries(eightFacetModules)
-  .map(([path, input]) => {
-    const id =
-      path
-        .split("/")
-        .at(-1)
-        ?.replace(/\.json$/u, "") ?? path;
-    const system = parseCoxeterSystemInput(input);
+export interface ExampleEntry {
+  id: string;
+  label: string;
+  role: ExampleRecord["role"];
+}
+
+interface LazyEntry extends ExampleEntry {
+  load: () => Promise<unknown>;
+}
+
+function idFromPath(path: string) {
+  return (
+    path
+      .split("/")
+      .at(-1)
+      ?.replace(/\.json$/u, "") ?? path
+  );
+}
+
+const eightFacetEntries: LazyEntry[] = Object.entries(eightFacetLoaders)
+  .map(([path, load]) => {
+    const id = idFromPath(path);
     const catalogueNumber = /g11411_(\d+)$/u.exec(id)?.[1];
     const label = catalogueNumber
       ? `Eight-facet G11411 #${catalogueNumber}${
@@ -145,51 +162,71 @@ const eightFacetExamples: ExampleRecord[] = Object.entries(eightFacetModules)
             : ""
         }`
       : "Eight-facet G12221 — catalogued/deferred";
-    return {
-      id,
-      label,
-      system,
-      role: "catalogue" as const,
-    };
+    return { id, label, role: "catalogue" as const, load };
   })
   .sort((left, right) => left.id.localeCompare(right.id));
 
-// The 51 compact nine-facet 5-polytopes of Ma--Zheng, written and certified by
-// scripts/certify_compact_5d_catalogue.py.  Filenames carry the published label:
 // mazheng_5d_9facet_p319_10.json is P_{319,10}.
-const nineFacetModules = import.meta.glob(
-  "../examples/mazheng_5d_9facet_*.json",
-  {
-    eager: true,
-    import: "default",
-  },
-) as Record<string, unknown>;
-
-const nineFacetExamples: ExampleRecord[] = Object.entries(nineFacetModules)
-  .map(([path, input]) => {
-    const id =
-      path
-        .split("/")
-        .at(-1)
-        ?.replace(/\.json$/u, "") ?? path;
+const nineFacetEntries: LazyEntry[] = Object.entries(nineFacetLoaders)
+  .map(([path, load]) => {
+    const id = idFromPath(path);
     const [, type, index] = /_p(\d+)(?:_(\d+))?$/u.exec(id) ?? [];
     return {
       id,
       label: `Nine-facet P${type}${index ? ` #${Number(index)}` : ""}`,
-      system: parseCoxeterSystemInput(input),
       role: "nine-facet-catalogue" as const,
+      load,
     };
   })
   .sort((left, right) => left.id.localeCompare(right.id));
 
-export const bundledExamples: ExampleRecord[] = [
-  ...primaryExamples,
-  ...eightFacetExamples,
-  ...nineFacetExamples,
+const lazyEntries = new Map<string, LazyEntry>(
+  [...eightFacetEntries, ...nineFacetEntries].map((entry) => [entry.id, entry]),
+);
+const loadedRecords = new Map<string, ExampleRecord>(
+  primaryExamples.map((example) => [example.id, example]),
+);
+
+/** Every example the picker offers, in picker order; no JSON is loaded. */
+export const exampleEntries: ExampleEntry[] = [
+  ...primaryExamples.map(({ id, label, role }) => ({ id, label, role })),
+  ...eightFacetEntries.map(({ id, label, role }) => ({ id, label, role })),
+  ...nineFacetEntries.map(({ id, label, role }) => ({ id, label, role })),
 ];
 
+/** The examples whose systems are loaded at startup. */
+export const bundledExamples: ExampleRecord[] = primaryExamples;
+
+export function isExampleLoaded(id: string): boolean {
+  return loadedRecords.has(id);
+}
+
+/** Load (once) and validate an example's Coxeter system. */
+export async function loadExample(id: string): Promise<ExampleRecord> {
+  const loaded = loadedRecords.get(id);
+  if (loaded) return loaded;
+  const entry = lazyEntries.get(id);
+  if (!entry) return bundledExamples[0];
+  const system = parseCoxeterSystemInput(await entry.load());
+  const record: ExampleRecord = {
+    id: entry.id,
+    label: entry.label,
+    role: entry.role,
+    system,
+  };
+  loadedRecords.set(id, record);
+  return record;
+}
+
+/** Every example with its system, loading the catalogues (for tests and tools). */
+export async function loadAllExamples(): Promise<ExampleRecord[]> {
+  return Promise.all(exampleEntries.map((entry) => loadExample(entry.id)));
+}
+
+/**
+ * A loaded example by id. Catalogue entries must be loaded first with
+ * `loadExample`; an unknown or unloaded id falls back to the first example.
+ */
 export function bundledExampleById(id: string): ExampleRecord {
-  return (
-    bundledExamples.find((example) => example.id === id) ?? bundledExamples[0]
-  );
+  return loadedRecords.get(id) ?? bundledExamples[0];
 }

@@ -46,9 +46,12 @@ export interface CoorientationAnalysis {
 /**
  * Directed lift edges (vertices x rank) above which the chain runs in a
  * worker.  Below it the round trip costs more than the work, and keeping the
- * small catalogue covers synchronous keeps their flips instantaneous.
+ * small covers synchronous keeps their flips instantaneous. Measured on the
+ * production build: C44 (1,344 lift edges) blocked the page for about 440 ms
+ * inline at load and about 115 ms through the worker, with the same wall-flip
+ * latency either way; the ideal cube (144) analyses in about 13 ms inline.
  */
-export const COVER_WORKER_MIN_LIFT_EDGES = 20_000;
+export const COVER_WORKER_MIN_LIFT_EDGES = 1_000;
 
 export function coverWorkSize(quotient: QuotientComplex): number {
   return quotient.vertices.length * (quotient.sourceSystem?.rank ?? 0);

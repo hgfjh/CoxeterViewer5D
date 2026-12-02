@@ -834,6 +834,8 @@ class SceneRuntime {
   private readonly nodeGroup = new Group();
   private readonly edgeGroup = new Group();
   private readonly edgeOverlayGroup = new Group();
+  /** Arrowheads: rebuilt alone when only edge orientations change. */
+  private readonly arrowGroup = new Group();
   private readonly cellGroup = new Group();
   private readonly cellOverlayGroup = new Group();
   /** Fill of the hovered outline-only cell; rebuilt on hover, not on update. */
@@ -861,6 +863,8 @@ class SceneRuntime {
   private labelZoomTimer: number | undefined;
   private appliedLabelScreenScale = 1;
   private lastStructureKey = "";
+  private lastCellLayerKey = "";
+  private lastArrowLayerKey = "";
   private lastAppearanceKey = "";
   private lastRevisionSet: SceneRevisionSet | undefined;
   private lastLayoutVersion = "";
@@ -954,6 +958,7 @@ class SceneRuntime {
       this.cellOverlayGroup,
       this.cellHoverGroup,
       this.edgeGroup,
+      this.arrowGroup,
       this.edgeOverlayGroup,
       this.nodeGroup,
       this.labelGroup,
@@ -1004,13 +1009,21 @@ class SceneRuntime {
     // Fill buckets, arrowheads and rail lanes are built with the geometry, so
     // a change of cell emphasis or arrow visibility (driven by selection in
     // cover scenes) must rebuild even when the caller's version is unchanged.
-    const structureKey = `${update.structureVersion}:${drawnEmphasisSignature(update)}`;
+    // Three layers, each rebuilt only when its own inputs change. A wall
+    // flip changes edge orientations and lawful-cell roles but no positions,
+    // so it rebuilds the arrowheads and cell fills and leaves the edges,
+    // nodes, labels and GPU edge buffers alone.
+    const structureKey = `${update.structureVersion}:${edgeStructureSignature(update.edges)}`;
+    const cellLayerKey = cellLayerSignature(update.cells);
+    const arrowLayerKey = arrowLayerSignature(update.edges);
     const appearanceKey = update.appearanceVersion;
-    // The renderer is demand-driven. A stable structure/appearance pair means
-    // React re-rendered controls, not the Three.js scene.
+    // The renderer is demand-driven. Stable keys mean React re-rendered
+    // controls, not the Three.js scene.
     if (
       !themeChanged &&
       structureKey === this.lastStructureKey &&
+      cellLayerKey === this.lastCellLayerKey &&
+      arrowLayerKey === this.lastArrowLayerKey &&
       appearanceKey === this.lastAppearanceKey
     ) {
       this.handleCameraSignals(update);
@@ -1020,11 +1033,21 @@ class SceneRuntime {
 
     const updateStartedAt = performance.now();
     const structureChanged = structureKey !== this.lastStructureKey;
+    const cellLayerChanged =
+      !structureChanged && cellLayerKey !== this.lastCellLayerKey;
     const previousRevisions = this.lastRevisionSet;
     if (structureChanged) {
       this.lastStructureKey = structureKey;
       this.rebuildStructure(update);
+    } else {
+      if (cellLayerChanged) this.rebuildCellLayer(update);
+      if (arrowLayerKey !== this.lastArrowLayerKey) {
+        clearGroup(this.arrowGroup);
+        this.addArrows(update);
+      }
     }
+    this.lastCellLayerKey = cellLayerKey;
+    this.lastArrowLayerKey = arrowLayerKey;
 
     this.lastAppearanceKey = appearanceKey;
     // Frame before building labels: edge-label collision checks project
@@ -1033,6 +1056,7 @@ class SceneRuntime {
     const appearanceLayerChanged =
       themeChanged ||
       structureChanged ||
+      cellLayerChanged ||
       !update.revisionSet ||
       !previousRevisions ||
       update.revisionSet.appearanceVersion !==
@@ -1177,6 +1201,7 @@ class SceneRuntime {
       geometry.dispose();
     }
     this.cellGeometryCache.clear();
+    flushDeferredMaterialDisposals();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }
@@ -1220,6 +1245,7 @@ class SceneRuntime {
   private rebuildStructure(update: GraphUpdate) {
     clearGroup(this.nodeGroup);
     clearGroup(this.edgeGroup);
+    clearGroup(this.arrowGroup);
     clearGroup(this.edgeOverlayGroup);
     this.clearCellVisualGroup();
     clearGroup(this.cellOverlayGroup);
@@ -1242,6 +1268,7 @@ class SceneRuntime {
     this.addReferenceBall(update);
     const renderedCells = this.addCells(update);
     const renderedEdgeSegments = this.addEdges(update);
+    this.addArrows(update);
     const renderedNodes = this.addNodes(update);
     if (this.gpuPickingActive) {
       this.buildGpuPickingScene(update);
@@ -1260,6 +1287,29 @@ class SceneRuntime {
         estimatedSceneBytes: estimateSceneBytes(update),
       },
     };
+  }
+
+  /**
+   * Rebuild only the cell fills and what depends on them (CPU and GPU cell
+   * picking). Used when cell roles change without any position changing,
+   * as after a wall flip that moves cells in or out of the lawful subcomplex.
+   */
+  private rebuildCellLayer(update: GraphUpdate) {
+    this.clearCellVisualGroup();
+    clearGroup(this.cellOverlayGroup);
+    this.cellPickingIndex.clear();
+    this.cellBuckets = [];
+    this.cellVerticesById = new Map();
+    this.pickableCellIds = new Set();
+    const renderedCells = this.addCells(update);
+    if (this.gpuPickingActive) {
+      clearGroup(this.gpuPickingScene);
+      clearGroup(this.gpuNodePickingScene);
+      this.gpuPickRecords.clear();
+      this.gpuPickEpoch += 1;
+      this.buildGpuPickingScene(update);
+    }
+    this.stats = { ...this.stats, renderedCells };
   }
 
   private buildGpuPickingScene(update: GraphUpdate): void {
@@ -1575,9 +1625,6 @@ class SceneRuntime {
       string,
       { color: string; coordinates: number[] }
     >();
-    const arrowBuckets = new Map<string, ArrowHeadBucket>();
-    const arrowDirection = new Vector3();
-    const arrowObject = new Object3D();
     let renderedEdgeSegments = 0;
 
     for (const edge of renderEdges) {
@@ -1616,29 +1663,6 @@ class SceneRuntime {
       }
       edgeBuckets.set(bucketKey, bucket);
       renderedEdgeSegments += 1;
-
-      const arrowChord =
-        path && !edge.hideArrow ? arrowChordForPath(path) : undefined;
-      if (edge.directed && arrowChord) {
-        const matrix = arrowHeadMatrix(
-          arrowChord[0],
-          arrowChord[1],
-          arrowDirection,
-          arrowObject,
-          edge.coorientationArrow ? 1.35 : 1,
-        );
-        if (matrix) {
-          const arrowKey = `${color}:${edge.ghost ? "ghost" : "main"}:${edge.coorientationArrow ? "wall" : "edge"}`;
-          const arrowBucket = arrowBuckets.get(arrowKey) ?? {
-            color,
-            ghost: Boolean(edge.ghost),
-            coorientation: Boolean(edge.coorientationArrow),
-            matrices: [],
-          };
-          arrowBucket.matrices.push(matrix);
-          arrowBuckets.set(arrowKey, arrowBucket);
-        }
-      }
     }
 
     // Geometry is batched by rendered material state. Generator identity stays
@@ -1660,6 +1684,42 @@ class SceneRuntime {
         opacity: ghost ? 0.14 : far ? farEdgeOpacity : 0.92,
       });
       this.edgeGroup.add(createStableLineSegments(geometry, material));
+    }
+
+    return renderedEdgeSegments;
+  }
+
+  /** Arrowheads of directed edges, in their own group (see arrowGroup). */
+  private addArrows(update: GraphUpdate): void {
+    const arrowBuckets = new Map<string, ArrowHeadBucket>();
+    const arrowDirection = new Vector3();
+    const arrowObject = new Object3D();
+    for (const edge of selectRenderableEdges(update)) {
+      if (!edge.directed || edge.hideArrow) continue;
+      const source = update.nodePositions.get(edge.source);
+      const target = update.nodePositions.get(edge.target);
+      if (!source || !target) continue;
+      const path = edgePathPoints(edge, source, target, update);
+      const arrowChord = path ? arrowChordForPath(path) : undefined;
+      if (!arrowChord) continue;
+      const matrix = arrowHeadMatrix(
+        arrowChord[0],
+        arrowChord[1],
+        arrowDirection,
+        arrowObject,
+        edge.coorientationArrow ? 1.35 : 1,
+      );
+      if (!matrix) continue;
+      const color = edgeColor(edge, update);
+      const arrowKey = `${color}:${edge.ghost ? "ghost" : "main"}:${edge.coorientationArrow ? "wall" : "edge"}`;
+      const arrowBucket = arrowBuckets.get(arrowKey) ?? {
+        color,
+        ghost: Boolean(edge.ghost),
+        coorientation: Boolean(edge.coorientationArrow),
+        matrices: [],
+      };
+      arrowBucket.matrices.push(matrix);
+      arrowBuckets.set(arrowKey, arrowBucket);
     }
 
     for (const bucket of arrowBuckets.values()) {
@@ -1692,10 +1752,8 @@ class SceneRuntime {
       mesh.frustumCulled = false;
       mesh.renderOrder = bucket.coorientation ? 40 : 0;
       mesh.userData.kind = "edge-arrowheads";
-      this.edgeGroup.add(mesh);
+      this.arrowGroup.add(mesh);
     }
-
-    return renderedEdgeSegments;
   }
 
   private addEdgeOverlays(update: GraphUpdate): void {
@@ -2928,7 +2986,11 @@ class SceneRuntime {
   private resize(reason: string) {
     const width = Math.max(1, this.mount.clientWidth);
     const height = Math.max(1, this.mount.clientHeight);
-    const pixelRatio = Math.min(window.devicePixelRatio, 1.5);
+    // Keep the reduced interaction resolution if a resize lands mid-orbit.
+    const pixelRatio = Math.min(
+      window.devicePixelRatio,
+      this.cameraInteractionActive ? 1 : 1.5,
+    );
     if (
       width === this.viewportWidth &&
       height === this.viewportHeight &&
@@ -3037,6 +3099,7 @@ class SceneRuntime {
 
   private readonly handleControlsStart = () => {
     this.cameraInteractionActive = true;
+    this.setInteractionResolution(true);
     this.pendingHoverPoint = undefined;
     this.gpuHoverRequest += 1;
     this.scheduleDampingFrames("camera-start", 36);
@@ -3075,7 +3138,31 @@ class SceneRuntime {
     this.cameraInteractionActive = false;
     this.scheduleDampingFrames("camera-end", 18);
     this.scheduleLabelZoomCheck();
+    // Restore full sharpness once the damping has settled.
+    window.clearTimeout(this.resolutionRestoreTimer);
+    this.resolutionRestoreTimer = window.setTimeout(() => {
+      if (!this.cameraInteractionActive) this.setInteractionResolution(false);
+    }, 350);
   };
+
+  private resolutionRestoreTimer = 0;
+
+  /**
+   * While the camera moves, render at device pixel ratio 1 on high-DPI
+   * screens: fill cost scales with the square of the ratio (1.5^2 = 2.25x
+   * the pixels), which is what limits orbiting on integrated GPUs. Full
+   * sharpness returns when the motion stops. Only the drawing buffer
+   * changes; the camera and framing are untouched.
+   */
+  private setInteractionResolution(moving: boolean) {
+    const target = Math.min(window.devicePixelRatio, moving ? 1 : 1.5);
+    if (target === this.viewportPixelRatio) return;
+    window.clearTimeout(this.resolutionRestoreTimer);
+    this.viewportPixelRatio = target;
+    this.renderer.setPixelRatio(target);
+    this.renderer.setSize(this.viewportWidth, this.viewportHeight);
+    this.requestRender("interaction-resolution");
+  }
 
   private readonly handleKeyDown = (event: KeyboardEvent) => {
     if (isEditableKeyboardTarget(event.target)) {
@@ -3622,6 +3709,7 @@ class SceneRuntime {
     this.applyLabelDepthFade();
     this.applyDepthCue();
     this.renderer.render(this.scene, this.camera);
+    flushDeferredMaterialDisposals();
     this.stats.renderReason = reason;
     this.stats.renderCount += 1;
     this.stats.drawCalls = this.renderer.info.render.calls;
@@ -5792,47 +5880,68 @@ export function labelDepthOpacity(
   return 1 - (1 - labelFadeMinimumOpacity) * t;
 }
 
-const emphasisSignatureCache = new WeakMap<
-  readonly SceneCell[],
-  WeakMap<readonly SceneEdge[], string>
->();
+const signatureCache = new WeakMap<object, Map<string, string>>();
 
-/**
- * Hash of the per-item drawing choices that are baked into geometry buffers:
- * cell role/outline/coincidence and edge arrow/faint/lane/overlay flags.
- */
-function drawnEmphasisSignature(update: {
-  cells: readonly SceneCell[];
-  edges: readonly SceneEdge[];
-}): string {
-  const byEdges = emphasisSignatureCache.get(update.cells);
-  const cached = byEdges?.get(update.edges);
-  if (cached !== undefined) return cached;
-  const parts: string[] = [];
-  for (const cell of update.cells) {
-    if (cell.outlineOnly || cell.coincidentWithCellId || cell.readabilityRole) {
-      parts.push(
-        `${cell.id}|${cell.readabilityRole ?? ""}|${cell.outlineOnly ? 1 : 0}|${cell.coincidentWithCellId ?? ""}`,
-      );
-    }
+function cachedSignature(
+  owner: object,
+  kind: string,
+  compute: () => string,
+): string {
+  let byKind = signatureCache.get(owner);
+  if (!byKind) {
+    byKind = new Map();
+    signatureCache.set(owner, byKind);
   }
-  for (const edge of update.edges) {
-    if (
-      edge.hideArrow ||
-      edge.faint ||
-      edge.visualOffset ||
-      edge.readabilityOverlay
-    ) {
-      parts.push(
-        `${edge.id}|${edge.hideArrow ? 1 : 0}${edge.faint ? 1 : 0}${edge.readabilityOverlay ? 1 : 0}|${edge.visualOffset ?? 0}`,
-      );
-    }
+  let signature = byKind.get(kind);
+  if (signature === undefined) {
+    signature = compute();
+    byKind.set(kind, signature);
   }
-  const signature = stableHashString(parts.join(";"));
-  const map = byEdges ?? new WeakMap<readonly SceneEdge[], string>();
-  map.set(update.edges, signature);
-  emphasisSignatureCache.set(update.cells, map);
   return signature;
+}
+
+/** Edge drawing flags baked into the line buffers (not arrows). */
+function edgeStructureSignature(edges: readonly SceneEdge[]): string {
+  return cachedSignature(edges, "structure", () => {
+    const parts: string[] = [];
+    for (const edge of edges) {
+      if (edge.faint || edge.visualOffset || edge.readabilityOverlay) {
+        parts.push(
+          `${edge.id}|${edge.faint ? 1 : 0}${edge.readabilityOverlay ? 1 : 0}|${edge.visualOffset ?? 0}`,
+        );
+      }
+    }
+    return stableHashString(parts.join(";"));
+  });
+}
+
+/** Which cells are drawn, and with which role, outline and coincidence. */
+function cellLayerSignature(cells: readonly SceneCell[]): string {
+  return cachedSignature(cells, "cells", () =>
+    stableHashString(
+      cells
+        .map(
+          (cell) =>
+            `${cell.id}|${cell.readabilityRole ?? ""}|${cell.outlineOnly ? 1 : 0}|${cell.coincidentWithCellId ?? ""}`,
+        )
+        .join(";"),
+    ),
+  );
+}
+
+/** Orientation and visibility of every arrowhead. */
+function arrowLayerSignature(edges: readonly SceneEdge[]): string {
+  return cachedSignature(edges, "arrows", () => {
+    const parts: string[] = [];
+    for (const edge of edges) {
+      if (edge.directed && !edge.hideArrow) {
+        parts.push(
+          `${edge.id}|${edge.source}|${edge.coorientationArrow ? 1 : 0}${edge.ghost ? 1 : 0}`,
+        );
+      }
+    }
+    return stableHashString(parts.join(";"));
+  });
 }
 
 /** Cover scenes above these counts get the depth cue (fog). */
@@ -6468,7 +6577,27 @@ function selectionRingTexture(color: string): CanvasTexture {
   return texture;
 }
 
+/**
+ * Materials released by a rebuild are disposed only after the next frame.
+ * three.js frees a shader program when no live material uses it, so
+ * disposing the old materials before the new ones had rendered made every
+ * structure rebuild (a wall flip, a model switch) recompile and relink all
+ * of the scene's shaders. Deferred, the new materials pick up the cached
+ * programs first and nothing recompiles.
+ */
+const deferredMaterialDisposals: Material[] = [];
+
 function disposeMaterial(material: Material) {
+  deferredMaterialDisposals.push(material);
+}
+
+function flushDeferredMaterialDisposals() {
+  for (const material of deferredMaterialDisposals.splice(0)) {
+    disposeMaterialNow(material);
+  }
+}
+
+function disposeMaterialNow(material: Material) {
   const mappedMaterial = material as Material & {
     map?: { dispose: () => void } | null;
   };

@@ -1663,3 +1663,109 @@ textarea {
 .cell-atlas-status.is-lawful {
   color: var(--success-text);
 }
+
+/* Cusp cross-sections reuse the cell-atlas panel; cards are larger because
+   each holds a developed torus rather than one polygon. */
+.cusp-view-grid {
+  --cell-atlas-card-width: 230px;
+}
+
+.cusp-view-triangle {
+  cursor: pointer;
+}
+
+.cusp-view-triangle:hover .cell-atlas-fill,
+.cusp-view-triangle[data-selected] .cell-atlas-fill {
+  fill: var(--accent-soft);
+  fill-opacity: 0.6;
+}
+
+.cusp-view-tag {
+  fill: var(--text);
+  font-size: 9px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+}
+
+/* First-person inside view: a ray-traced canvas over the viewer frame. */
+.inside-view {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--scene-bg);
+}
+
+.inside-view-mount {
+  position: absolute;
+  inset: 0;
+}
+
+.inside-view-canvas {
+  display: block;
+  cursor: grab;
+  outline: none;
+  touch-action: none;
+}
+
+.inside-view-canvas:active {
+  cursor: grabbing;
+}
+
+.inside-view-canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+.inside-view-hud {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  display: grid;
+  gap: 2px;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--overlay-bg);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.inside-view-hud strong {
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+/* Hold-to-fly buttons for the inside view; shown on touch screens, which
+   have no keyboard. Pointer devices use W A S D. */
+.inside-view-fly {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: none;
+  grid-template-columns: repeat(2, minmax(64px, auto));
+  gap: 6px;
+}
+
+.inside-view-fly button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--overlay-bg);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  touch-action: none;
+  user-select: none;
+}
+
+@media (pointer: coarse) {
+  .inside-view-fly {
+    display: grid;
+  }
+}

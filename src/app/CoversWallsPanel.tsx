@@ -71,7 +71,11 @@ export interface CoversWallsPanelProps {
   searchStatus?: string;
   fiberingSearchRunning: boolean;
   fiberingSearchStatus?: string;
-  virtualFiberingCertificate?: VirtualAlgebraicFiberingCertificate;
+  /** Only the result is shown; exports fetch the full certificate. */
+  virtualFiberingCertificate?: Pick<
+    VirtualAlgebraicFiberingCertificate,
+    "result"
+  >;
   lawfulFiberingCertificate?: LawfulSubcomplexActionCertificate;
   fullDavisFiberingCertificate?: FullDavisVirtualFiberingCertificate;
   importProgress: QuotientImportProgressSnapshot;

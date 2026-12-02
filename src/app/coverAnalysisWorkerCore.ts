@@ -6,9 +6,11 @@ import {
   wallCoorientation,
   type CoverAnalysis,
 } from "./coverAnalysis";
-import type {
-  CoverAnalysisWorkerRequest,
-  CoverAnalysisWorkerResponse,
+import type { VirtualAlgebraicFiberingCertificate } from "../fibering/certificate";
+import {
+  summarizeFiberingCertificate,
+  type CoverAnalysisWorkerRequest,
+  type CoverAnalysisWorkerResponse,
 } from "./coverAnalysisWorkerTypes";
 
 /**
@@ -20,7 +22,12 @@ export function createCoverAnalysisHandler(): (
   request: CoverAnalysisWorkerRequest,
 ) => CoverAnalysisWorkerResponse {
   let current:
-    | { requestId: number; quotient: QuotientComplex; analysis: CoverAnalysis }
+    | {
+        requestId: number;
+        quotient: QuotientComplex;
+        analysis: CoverAnalysis;
+        certificate?: VirtualAlgebraicFiberingCertificate;
+      }
     | undefined;
   return (request) => {
     const started = performance.now();
@@ -32,11 +39,23 @@ export function createCoverAnalysisHandler(): (
           quotient: request.quotient,
           analysis,
         };
+        // The Schreier presentation (6 MB for C44) is only needed here, to
+        // build certificates; the UI never reads it.
         return {
           type: "cover-analyzed",
           requestId: request.requestId,
-          analysis,
+          analysis: { ...analysis, schreierPresentation: undefined },
           elapsedMs: performance.now() - started,
+        };
+      }
+      if (request.type === "get-certificate") {
+        return {
+          type: "certificate",
+          requestId: request.requestId,
+          certificate:
+            current?.requestId === request.coverRequestId
+              ? current.certificate
+              : undefined,
         };
       }
       if (current?.requestId !== request.coverRequestId) {
@@ -48,16 +67,19 @@ export function createCoverAnalysisHandler(): (
       }
       const coorientation = wallCoorientation(wallSystem, request.wallSigns);
       const result = analyzeCoorientation(cover, coorientation);
+      current.certificate = fiberingCertificate({
+        quotient: current.quotient,
+        analysis: current.analysis,
+        coorientation,
+        coorientationAnalysis: result,
+      });
       return {
         type: "coorientation-evaluated",
         requestId: request.requestId,
         result,
-        certificate: fiberingCertificate({
-          quotient: current.quotient,
-          analysis: current.analysis,
-          coorientation,
-          coorientationAnalysis: result,
-        }),
+        certificate: current.certificate
+          ? summarizeFiberingCertificate(current.certificate)
+          : undefined,
         elapsedMs: performance.now() - started,
       };
     } catch (error) {

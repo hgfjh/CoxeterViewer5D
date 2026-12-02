@@ -28,8 +28,10 @@ const MODEL_SCENARIOS = [
     label: "hat X cover",
     expected: {
       inventory: { vertices: 10, edges: 20, cells: 10 },
-      // The exact directed lifts are paired into ten geometric rails.
-      rendered: { nodes: 10, edges: 10, cells: 10 },
+      // The exact directed lifts are paired into ten geometric rails, and the
+      // ten generator bigons are drawn as those rails rather than filled
+      // disks, so only the relation decagon is filled.
+      rendered: { nodes: 10, edges: 10, cells: 1 },
     },
   },
   {
@@ -43,11 +45,9 @@ const MODEL_SCENARIOS = [
     label: "Defining graph Gamma",
     expected: sceneExpectation(2, 1, 0),
   },
-  {
-    id: "model-switch-projection",
-    label: "Projection drawing",
-    expected: sceneExpectation(10, 10, 1),
-  },
+  // No Projection scenario: the benchmark runs on I2(5), which has no
+  // reflection data, so the Projection button is disabled there. Projection
+  // redraws are covered by e2e/scene-updates.spec.ts on the ideal 3-cube.
 ];
 
 const CASE_BUDGETS = new Map([
@@ -94,7 +94,6 @@ const REQUIRED_FEATURES = new Map([
   ["model-switch-hat-x", featureFloor(10, 20, 10)],
   ["model-switch-bar-x", barXFeatureFloor()],
   ["model-switch-gamma", featureFloor(2, 1, 0)],
-  ["model-switch-projection", featureFloor(10, 10, 1)],
   ["selected-wall-flip", barXFeatureFloor()],
   ["wall-search-worker", barXFeatureFloor()],
   [

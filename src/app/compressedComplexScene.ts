@@ -161,27 +161,22 @@ export function buildHatXScene(
   options: HatXSceneOptions = {},
 ): CompressedComplexScene {
   const vertexIds = hatX.vertices.map((vertex) => vertex.id);
-  const orbit = cachedReflectionOrbit(hatX, () => ({
-    rank: hatX.sourceSystem.generators.length,
-    vertexIds,
-    edges: hatX.directedLiftEdges.map((edge) => ({
-      source: edge.sourceVertexId,
-      target: edge.targetVertexId,
-      generator: edge.generator,
-    })),
-    cycles: hatX.liftedRelationCells.map((cell) =>
-      cell.boundaryOccurrences.map((occurrence) => occurrence.sourceVertexId),
-    ),
-  }));
-  const positions = orbit
-    ? new Map(orbit.positions)
-    : layoutComplexGraph(
-        vertexIds,
-        hatX.directedLiftEdges.map((edge) => ({
-          source: edge.sourceVertexId,
-          target: edge.targetVertexId,
-        })),
-      );
+  const orbit = cachedReflectionOrbit(hatX, () => hatXOrbitInput(hatX));
+  // The force layout depends only on the complex; it is cached and copied,
+  // since the boundary emphasis below moves points.
+  const positions = new Map(
+    orbit
+      ? orbit.positions
+      : cachedLayout(hatX, "base", () =>
+          layoutComplexGraph(
+            vertexIds,
+            hatX.directedLiftEdges.map((edge) => ({
+              source: edge.sourceVertexId,
+              target: edge.targetVertexId,
+            })),
+          ),
+        ),
+  );
   if (!orbit) {
     emphasizeRelationBoundaryLayout(
       positions,
@@ -372,28 +367,34 @@ export function buildBarXScene(
   const orbit = options.relationFamily
     ? undefined
     : cachedReflectionOrbit(barX, () => barXOrbitInput(barX));
-  const basePositions = layoutComplexGraph(vertexIds, layoutEdges);
+  const basePositions = cachedLayout(barX, "base", () =>
+    layoutComplexGraph(vertexIds, layoutEdges),
+  );
   const familyLayout =
     options.spreadRelationCells && options.relationFamily
       ? layoutFocusedRelationFamily(basePositions, visibleRelationCells)
       : undefined;
   const polygonLayout =
     options.spreadRelationCells && !options.relationFamily
-      ? layoutAllRelationCells(
-          orbit,
-          vertexIds,
-          layoutEdges,
-          visibleRelationCells,
-          basePositions,
+      ? cachedLayout(barX, allFamiliesLayoutKey(visibleRelationCells), () =>
+          layoutAllRelationCells(
+            orbit,
+            vertexIds,
+            layoutEdges,
+            visibleRelationCells,
+            basePositions,
+          ),
         )
       : undefined;
   // Compact gluing reuses the chamber orbit when it exists: the same flat
   // attaching cycles as the all-families view, without bent chords.
   const compactOrbit = !options.spreadRelationCells ? orbit : undefined;
-  const positions =
+  // Copies: the layouts above are cached and the code below may move points.
+  const positions = new Map(
     familyLayout?.positions ??
-    polygonLayout?.positions ??
-    (compactOrbit ? new Map(compactOrbit.positions) : basePositions);
+      polygonLayout?.positions ??
+      (compactOrbit ? compactOrbit.positions : basePositions),
+  );
   if (!options.spreadRelationCells && !compactOrbit) {
     emphasizeRelationBoundaryLayout(
       positions,
@@ -723,6 +724,50 @@ interface OrbitLayoutInput {
   cycles: ReadonlyArray<readonly string[]>;
 }
 
+function hatXOrbitInput(hatX: HatXCoverComplex): OrbitLayoutInput {
+  return {
+    rank: hatX.sourceSystem.generators.length,
+    vertexIds: hatX.vertices.map((vertex) => vertex.id),
+    edges: hatX.directedLiftEdges.map((edge) => ({
+      source: edge.sourceVertexId,
+      target: edge.targetVertexId,
+      generator: edge.generator,
+    })),
+    cycles: hatX.liftedRelationCells.map((cell) =>
+      cell.boundaryOccurrences.map((occurrence) => occurrence.sourceVertexId),
+    ),
+  };
+}
+
+/**
+ * Prepare the selection-independent layouts of a cover's hat X and bar X
+ * views ahead of time, so the first visit to either view does not pay for
+ * them. Meant for idle time on small covers analysed on the main thread;
+ * larger covers get the same layouts from the cover-analysis worker.
+ */
+export function prewarmCoverLayouts(cover: {
+  hatX: HatXCoverComplex;
+  barX: BarXCompressedComplex;
+}): void {
+  const hatOrbit = cachedReflectionOrbit(cover.hatX, () =>
+    hatXOrbitInput(cover.hatX),
+  );
+  if (!hatOrbit) {
+    cachedLayout(cover.hatX, "base", () =>
+      layoutComplexGraph(
+        cover.hatX.vertices.map((vertex) => vertex.id),
+        cover.hatX.directedLiftEdges.map((edge) => ({
+          source: edge.sourceVertexId,
+          target: edge.targetVertexId,
+        })),
+      ),
+    );
+  }
+  if (!layoutCache.get(cover.barX)?.has("base")) {
+    primeBarXLayouts(cover.barX, computeBarXLayoutSeed(cover.barX));
+  }
+}
+
 function barXOrbitInput(barX: BarXCompressedComplex): OrbitLayoutInput {
   return {
     rank: barX.sourceSystem.generators.length,
@@ -736,6 +781,86 @@ function barXOrbitInput(barX: BarXCompressedComplex): OrbitLayoutInput {
       cell.boundaryOccurrences.map((occurrence) => occurrence.sourceVertexId),
     ),
   };
+}
+
+/**
+ * Layouts that depend only on the complex (and which cells are shown), not
+ * on the selection. The bar X scene is rebuilt on every click, and the
+ * all-families relaxation alone costs about 350 ms for C44, so recomputing
+ * it per click made selection sluggish. Callers must not mutate the result.
+ */
+const layoutCache = new WeakMap<object, Map<string, unknown>>();
+
+function allFamiliesLayoutKey(cells: ReadonlyArray<{ id: string }>): string {
+  return `all:${cells.map((cell) => cell.id).join(",")}`;
+}
+
+/**
+ * The bar X layouts that depend only on the complex, computed together so a
+ * worker can prepare them off the main thread (the all-families relaxation
+ * is about 0.35 s for C44) and the page can seed its cache with them.
+ */
+export interface BarXLayoutSeed {
+  orbit: ReflectionOrbit | null;
+  base: Map<string, Vec3>;
+  allFamilies: RelationPolygonLayout;
+  allFamiliesKey: string;
+}
+
+export function computeBarXLayoutSeed(
+  barX: BarXCompressedComplex,
+): BarXLayoutSeed {
+  const vertexIds = barX.vertices.map((vertex) => vertex.id);
+  const layoutEdges = barX.geometricEdges.map((edge) => ({
+    source: edge.sourceVertexId,
+    target: edge.targetVertexId,
+  }));
+  const cells = [...barX.relationCells].sort((left, right) =>
+    left.id.localeCompare(right.id),
+  );
+  const orbit = reflectionOrbitLayout(barXOrbitInput(barX)) ?? null;
+  const base = layoutComplexGraph(vertexIds, layoutEdges);
+  return {
+    orbit,
+    base,
+    allFamilies: layoutAllRelationCells(
+      orbit ?? undefined,
+      vertexIds,
+      layoutEdges,
+      cells,
+      base,
+    ),
+    allFamiliesKey: allFamiliesLayoutKey(cells),
+  };
+}
+
+/** Seed the caches with a worker's layouts; entries already present win. */
+export function primeBarXLayouts(
+  barX: BarXCompressedComplex,
+  seed: BarXLayoutSeed,
+): void {
+  if (!reflectionOrbitCache.has(barX)) {
+    reflectionOrbitCache.set(barX, seed.orbit);
+  }
+  let byKey = layoutCache.get(barX);
+  if (!byKey) {
+    byKey = new Map();
+    layoutCache.set(barX, byKey);
+  }
+  if (!byKey.has("base")) byKey.set("base", seed.base);
+  if (!byKey.has(seed.allFamiliesKey)) {
+    byKey.set(seed.allFamiliesKey, seed.allFamilies);
+  }
+}
+
+function cachedLayout<T>(complex: object, key: string, build: () => T): T {
+  let byKey = layoutCache.get(complex);
+  if (!byKey) {
+    byKey = new Map();
+    layoutCache.set(complex, byKey);
+  }
+  if (!byKey.has(key)) byKey.set(key, build());
+  return byKey.get(key) as T;
 }
 
 // The orbit search depends only on the complex, not on the selection, so it

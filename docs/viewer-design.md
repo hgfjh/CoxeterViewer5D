@@ -54,6 +54,62 @@ only floating-point decision, whether two words name the same chamber, is a
 named Tits-matrix comparison that affects drawing coincidence only. The
 default camera is an oblique view along the domain's principal axes.
 
+bar X and the Davis complex are dual to the tiling by chambers: chamber ↔
+vertex, face ↔ generator edge, chamber edge ↔ relation polygon, ideal vertex
+↔ cusp. The **Glued cells** view (`src/geometry/chamberPolyhedron.ts`,
+`src/app/gluedCellsScene.ts`) draws the primal side, the unit cell as glued
+polyhedra in the Klein model, which is how SnapPy presents a Dirichlet domain
+with paired faces. The **Cusps** view (`src/davis/cuspSections.ts`,
+`src/app/CuspView.tsx`) draws each cusp's horosphere section as a developed
+fundamental domain with side pairings, in the spirit of SnapPy's cusp
+neighbourhoods. A first-person inside view, as in SnapPy's ray-traced inside
+view and Weeks's _Curved Spaces_, is the **Inside** view
+(`src/render/insideView.ts`, `src/app/InsideView.tsx`): a WebGL2 fragment
+shader that traces geodesics through the fundamental chamber, reflecting at
+each facet and following the cell through the cover's action table, so it is
+exact up to floating point and needs no geometry beyond one chamber.
+
+### Performance
+
+- The certified 5D catalogues (67 systems, about 1.1 MB of JSON) load on
+  demand: the picker lists them from their filenames and fetches a system
+  the first time it is chosen. Startup JavaScript dropped from about 2.6 MB
+  to 1.7 MB (about 450 kB gzipped).
+- Unit-cell copies `h·D` are built only when **Show neighbouring copies** is
+  on (C44: 883 chambers instead of 3,163). Unit-cell, glued-cell and cusp
+  data are cached per cover, so switching between those views is instant
+  after the first build.
+- While the camera moves, the renderer drops to device pixel ratio 1 and
+  restores the full ratio (capped at 1.5) when motion stops; fill cost, not
+  JavaScript, limits orbiting on integrated GPUs.
+- Materials released by a scene rebuild are disposed after the next frame,
+  not before it. Disposing first let three.js free the shader programs, so
+  every rebuild (a wall flip, a model switch) recompiled every shader.
+- Covers with at least 1,000 directed lift edges (C44 has 1,344) are analysed
+  in the cover-analysis worker. The worker keeps the Schreier presentation
+  and the full fibering certificate (about 6 MB and 8.7 MB for C44) and sends
+  the page only what it shows: a wall flip returns the lawful cells, links
+  and a certificate summary, and the export buttons fetch the full
+  certificate when pressed.
+- Layouts that depend only on the complex (the bar X force layout, the
+  all-families relaxation, the hat X layout) are cached per complex, so a
+  click no longer recomputes them.
+- The inside view compiles its shader with `compileAsync`
+  (`KHR_parallel_shader_compile` where available) and shows a short
+  "Preparing the view" note instead of freezing the page.
+- The renderer rebuilds in three layers. Structure (edges, nodes, labels)
+  rebuilds only when positions or drawing flags change; cell fills and their
+  picking rebuild when cell roles change; arrowheads rebuild when edge
+  orientations change. A wall flip touches only the last two, so its
+  renderer work is a few milliseconds.
+- The cover-analysis worker also prepares the bar X layouts (including the
+  all-families relaxation, about 0.35 s for C44) after it sends the analysis,
+  and the page seeds its layout cache with them. Small covers analysed on the
+  main thread get the same layouts prepared in idle time, so the first visit
+  to hat X or bar X is instant.
+- The Cell atlas, Cusps and Inside panels are loaded on first use.
+- On touch screens the inside view shows hold-to-fly buttons.
+
 ### hat X cover
 
 Shows the finite lifted presentation complex before compression:
