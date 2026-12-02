@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { bundledExamples } from "../src/app/exampleRegistry";
+import {
+  exampleEntries,
+  isExampleLoaded,
+  loadAllExamples,
+} from "../src/app/exampleRegistry";
+
+// The catalogues load on demand in the app; the registry checks load them all.
+const bundledExamples = await loadAllExamples();
 
 describe("viewer example registry", () => {
   it("includes the ideal all-m=3 cube as a golden teaching example", () => {
@@ -109,5 +116,13 @@ describe("viewer example registry", () => {
       "catalogued/deferred",
     );
     expect(label("compact_5_prism_h5_p7_22")).toContain("H5-P7-22");
+  });
+
+  it("lists the catalogues without loading them until asked", () => {
+    expect(exampleEntries).toHaveLength(bundledExamples.length);
+    expect(
+      exampleEntries.filter((entry) => entry.role === "nine-facet-catalogue"),
+    ).toHaveLength(51);
+    expect(isExampleLoaded("mazheng_5d_9facet_p319_10")).toBe(true);
   });
 });

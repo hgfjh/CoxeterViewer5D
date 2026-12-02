@@ -5,9 +5,11 @@ import type {
   CoverAnalysis,
   WallSigns,
 } from "./coverAnalysis";
+import { primeBarXLayouts } from "./compressedComplexScene";
 import type {
   CoverAnalysisWorkerRequest,
   CoverAnalysisWorkerResponse,
+  FiberingCertificateSummary,
 } from "./coverAnalysisWorkerTypes";
 
 /** A newer request replaced this one before it finished. */
@@ -21,7 +23,7 @@ export class CoverAnalysisSupersededError extends Error {
 export interface CoorientationEvaluation {
   wallSigns: WallSigns;
   result: CoorientationAnalysis;
-  certificate?: VirtualAlgebraicFiberingCertificate;
+  certificate?: FiberingCertificateSummary;
 }
 
 interface Pending<T> {
@@ -50,7 +52,30 @@ export class CoverAnalysisClient {
     | { wallSigns: WallSigns; pending: Pending<CoorientationEvaluation> }
     | undefined;
 
+  /** The analysis last delivered, so a later layouts message can seed it. */
+  private lastAnalysis:
+    | { requestId: number; analysis: CoverAnalysis }
+    | undefined;
+  private certificateRequests = new Map<
+    number,
+    Pending<VirtualAlgebraicFiberingCertificate | undefined>
+  >();
+
   constructor(private readonly workerFactory?: () => Worker) {}
+
+  /** The full certificate for the last evaluated coorientation (exports). */
+  fullCertificate(): Promise<VirtualAlgebraicFiberingCertificate | undefined> {
+    if (this.coverRequestId === undefined) return Promise.resolve(undefined);
+    const requestId = this.nextRequestId++;
+    return new Promise((resolve, reject) => {
+      this.certificateRequests.set(requestId, { resolve, reject });
+      this.post({
+        type: "get-certificate",
+        requestId,
+        coverRequestId: this.coverRequestId!,
+      });
+    });
+  }
 
   analyze(quotient: QuotientComplex): Promise<CoverAnalysis> {
     this.coverPending?.reject(new CoverAnalysisSupersededError());
@@ -133,12 +158,33 @@ export class CoverAnalysisClient {
   }
 
   private handle(response: CoverAnalysisWorkerResponse) {
+    if (response.type === "layouts") {
+      const target = this.lastAnalysis;
+      if (target?.requestId === response.requestId && target.analysis.cover) {
+        primeBarXLayouts(target.analysis.cover.barX, response.seed);
+      }
+      return;
+    }
+    const certificateRequest = this.certificateRequests.get(response.requestId);
+    if (certificateRequest) {
+      this.certificateRequests.delete(response.requestId);
+      if (response.type === "certificate") {
+        certificateRequest.resolve(response.certificate);
+      } else if (response.type === "cover-analysis-failed") {
+        certificateRequest.reject(new Error(response.message));
+      }
+      return;
+    }
     if (response.requestId === this.coverRequestId && this.coverPending) {
       const pending = this.coverPending;
       this.coverPending = undefined;
-      if (response.type === "cover-analyzed")
+      if (response.type === "cover-analyzed") {
+        this.lastAnalysis = {
+          requestId: response.requestId,
+          analysis: response.analysis,
+        };
         pending.resolve(response.analysis);
-      else if (response.type === "cover-analysis-failed") {
+      } else if (response.type === "cover-analysis-failed") {
         pending.reject(new Error(response.message));
       }
       return;
@@ -162,6 +208,10 @@ export class CoverAnalysisClient {
 
   private fail(message: string) {
     const error = new Error(message);
+    for (const pending of this.certificateRequests.values()) {
+      pending.reject(error);
+    }
+    this.certificateRequests.clear();
     this.coverPending?.reject(error);
     this.coverPending = undefined;
     this.evaluationInFlight?.pending.reject(error);

@@ -1,8 +1,15 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { CoverCompressionResult } from "../compression/types";
 import type { VirtualAlgebraicFiberingCertificate } from "../fibering/certificate";
 import type { SchreierPresentation } from "../fibering/schreierPresentation";
 import type { QuotientComplex } from "../quotient";
+import type { FiberingCertificateSummary } from "./coverAnalysisWorkerTypes";
 import type {
   LawfulSubcomplexEvaluation,
   MorseLinksResult,
@@ -39,7 +46,14 @@ export interface CoverAnalysisState {
    */
   lawfulSubcomplex?: LawfulSubcomplexEvaluation;
   morseLinks?: MorseLinksResult;
-  virtualFiberingCertificate?: VirtualAlgebraicFiberingCertificate;
+  /** A summary when the worker computed it; enough for the UI. */
+  virtualFiberingCertificate?:
+    | VirtualAlgebraicFiberingCertificate
+    | FiberingCertificateSummary;
+  /** The full certificate, for exports (fetched from the worker if needed). */
+  loadVirtualFiberingCertificate: () => Promise<
+    VirtualAlgebraicFiberingCertificate | undefined
+  >;
   /** The worker is still building the cover, walls and presentation. */
   analysisPending: boolean;
   /** The worker has not yet caught up with the latest wall signs. */
@@ -181,6 +195,11 @@ export function useCoverAnalysis(
   const coorientationResult = useWorker
     ? evaluation?.result
     : inlineCoorientation;
+  const loadVirtualFiberingCertificate = useCallback(
+    () =>
+      useWorker ? client.fullCertificate() : Promise.resolve(inlineCertificate),
+    [client, inlineCertificate, useWorker],
+  );
   return {
     cover: analysis?.cover,
     coverError: analysis?.coverError,
@@ -192,6 +211,7 @@ export function useCoverAnalysis(
     virtualFiberingCertificate: useWorker
       ? evaluation?.certificate
       : inlineCertificate,
+    loadVirtualFiberingCertificate,
     analysisPending: useWorker && analysis === undefined,
     coorientationPending:
       useWorker &&

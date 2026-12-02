@@ -77,18 +77,32 @@ export function unitCellRepresentativeWords(
 }
 
 const baseCache = new WeakMap<CoverCompressionResult, UnitCellBase>();
+const baseWithCopiesCache = new WeakMap<CoverCompressionResult, UnitCellBase>();
 
-/** buildUnitCellBase, memoised per cover so switching views is instant. */
-export function cachedUnitCellBase(cover: CoverCompressionResult) {
-  let base = baseCache.get(cover);
+/**
+ * buildUnitCellBase, memoised per cover so switching views is instant.
+ * Neighbouring copies are about two thirds of the chambers (C44: 2,280 of
+ * 3,163), so they are built only when the reader turns them on. D's
+ * positions are the same either way: the orbit layout places each chamber
+ * on its own and rescales by D and its ghosts only.
+ */
+export function cachedUnitCellBase(
+  cover: CoverCompressionResult,
+  options: { withCopies?: boolean } = {},
+) {
+  const cache = options.withCopies ? baseWithCopiesCache : baseCache;
+  let base = cache.get(cover);
   if (!base) {
-    base = buildUnitCellBase(cover);
-    baseCache.set(cover, base);
+    base = buildUnitCellBase(cover, options);
+    cache.set(cover, base);
   }
   return base;
 }
 
-export function buildUnitCellBase(cover: CoverCompressionResult): UnitCellBase {
+export function buildUnitCellBase(
+  cover: CoverCompressionResult,
+  options: { withCopies?: boolean } = { withCopies: true },
+): UnitCellBase {
   const system = cover.barX.sourceSystem;
   const generators = system.generators.map((generator) => ({
     label: generator.label,
@@ -99,7 +113,11 @@ export function buildUnitCellBase(cover: CoverCompressionResult): UnitCellBase {
   );
   let unitCell: UnitCell;
   try {
-    unitCell = buildUnitCell(cover.barX, unitCellRepresentativeWords(cover));
+    unitCell = buildUnitCell(
+      cover.barX,
+      unitCellRepresentativeWords(cover),
+      options.withCopies ? {} : { maxCopies: 0 },
+    );
   } catch (error) {
     const reason = `The unit cell could not be built from this cover: ${error instanceof Error ? error.message : String(error)}`;
     return {

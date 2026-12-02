@@ -9,6 +9,8 @@ import {
   Sun,
 } from "lucide-react";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -69,7 +71,12 @@ import {
 } from "./coverWallSession";
 import { CoversWallsPanel } from "./CoversWallsPanel";
 import { buildDefiningGraphScene } from "./definingGraphScene";
-import { bundledExampleById, bundledExamples } from "./exampleRegistry";
+import {
+  bundledExampleById,
+  exampleEntries,
+  isExampleLoaded,
+  loadExample,
+} from "./exampleRegistry";
 import {
   createGenerationClient,
   GenerationSupersededError,
@@ -98,11 +105,26 @@ import {
   withSourceSelection,
 } from "./sourceComplexScene";
 import { buildWallScene, wallLabel } from "./wallScene";
-import { CellAtlas } from "./CellAtlas";
+import { prewarmCoverLayouts } from "./compressedComplexScene";
+import { COVER_WORKER_MIN_LIFT_EDGES, coverWorkSize } from "./coverAnalysis";
+import { scheduleIdleTask } from "./idle";
+import type { VirtualAlgebraicFiberingCertificate } from "../fibering/certificate";
+import { buildInsideViewData } from "../render/insideView";
+import { unitCellBasepointId } from "../davis/unitCell";
+import { buildHyperbolicReflectionData } from "../geometry/geometricMode";
+import { generatorColor } from "../render/SceneView";
+import {
+  buildGluedCellsScene,
+  cachedGluedCellsBase,
+  gluedCellsAvailability,
+  gluedCellsBadge,
+} from "./gluedCellsScene";
 import {
   buildUnitCellScene,
   cachedUnitCellBase,
+  obliqueCamera,
   unitCellBadge,
+  unitCellRepresentativeWords,
   unitCellInspectorSummary,
 } from "./unitCellScene";
 import { createQuotientValidationClient } from "./quotientValidationClient";
@@ -121,6 +143,17 @@ import {
   type AutomaticCoverSearchOptions,
   type AutomaticCoverSearchState,
 } from "./torsionFreeCoverDiscovery";
+
+// Secondary views load on first use; they are not needed for the first paint.
+const CellAtlas = lazy(() =>
+  import("./CellAtlas").then((module) => ({ default: module.CellAtlas })),
+);
+const CuspView = lazy(() =>
+  import("./CuspView").then((module) => ({ default: module.CuspView })),
+);
+const InsideView = lazy(() =>
+  import("./InsideView").then((module) => ({ default: module.InsideView })),
+);
 
 type UiMode = "teaching" | "research";
 type ColorScheme = "light" | "dark";
@@ -194,7 +227,11 @@ export function App() {
   const [coverView, setCoverView] = useState<"3d" | "atlas">("3d");
   // With a cover loaded, the Davis model can show the Cayley ball or a unit
   // cell (fundamental domain of H) with its gluings. Session state only.
-  const [davisView, setDavisView] = useState<"ball" | "unit-cell">("ball");
+  const [pendingExampleId, setPendingExampleId] = useState<string>();
+  const [davisView, setDavisView] = useState<
+    "ball" | "unit-cell" | "glued" | "cusps" | "inside"
+  >("ball");
+  const [showGluedDual, setShowGluedDual] = useState(false);
   const [showUnitCellCopies, setShowUnitCellCopies] = useState(false);
   const [tourOpen, setTourOpen] = useState(shouldAutoStartTour);
   const [exampleId, setExampleId] = useState("I2_5");
@@ -409,6 +446,23 @@ export function App() {
     wallSigns,
     coverAnalysisClient,
   );
+  const { loadVirtualFiberingCertificate } = coverState;
+  // Small covers are analysed on the main thread; prepare their hat X and
+  // bar X layouts in idle time so the first visit to those views is instant.
+  // Larger covers get the same layouts from the cover-analysis worker.
+  useEffect(() => {
+    const prepared = coverState.cover;
+    if (
+      !prepared ||
+      !coverSource ||
+      coverWorkSize(coverSource) >= COVER_WORKER_MIN_LIFT_EDGES
+    ) {
+      return;
+    }
+    return scheduleIdleTask(() => prewarmCoverLayouts(prepared), {
+      timeout: 2_000,
+    });
+  }, [coverSource, coverState.cover]);
   const cover = coverState.cover;
   // Shown where a cover view would be: the build error, the import error,
   // or a note that a large cover is still being analysed.
@@ -460,15 +514,84 @@ export function App() {
   // Each model's scene is built only while that model is shown; a click in
   // the Davis view must not rebuild hidden cover scenes, and vice versa.
   const sourceModelActive = model === "davis" || model === "projection";
+  // Every non-ball Davis view is built on the unit cell D.
   const unitCellActive =
-    model === "davis" && davisView === "unit-cell" && Boolean(cover);
+    model === "davis" &&
+    davisView !== "ball" &&
+    davisView !== "inside" &&
+    Boolean(cover);
+  // The inside view needs only the reflection data and the action table.
+  const insideActive =
+    model === "davis" && davisView === "inside" && Boolean(cover);
+  const unitCellViewActive = unitCellActive && davisView === "unit-cell";
+  const gluedActive =
+    unitCellActive && (davisView === "glued" || davisView === "cusps");
+  const gluedStatus = useMemo(() => gluedCellsAvailability(cover), [cover]);
   const unitCellBase = useMemo(
     () =>
       unitCellActive && cover
-        ? measure("unit-cell-base", () => cachedUnitCellBase(cover))
+        ? measure("unit-cell-base", () =>
+            cachedUnitCellBase(cover, {
+              withCopies: davisView === "unit-cell" && showUnitCellCopies,
+            }),
+          )
         : undefined,
-    [cover, unitCellActive],
+    [cover, davisView, showUnitCellCopies, unitCellActive],
   );
+  const gluedBase = useMemo(
+    () =>
+      gluedActive && cover && unitCellBase
+        ? measure("glued-cells-base", () =>
+            cachedGluedCellsBase(cover, unitCellBase),
+          )
+        : undefined,
+    [cover, gluedActive, unitCellBase],
+  );
+  const insideData = useMemo(() => {
+    if (!insideActive || !cover) return undefined;
+    const reflection = buildHyperbolicReflectionData(cover.barX.sourceSystem);
+    if (!reflection.ok || !reflection.data) return undefined;
+    return measure("inside-view-data", () =>
+      buildInsideViewData(
+        cover.barX,
+        reflection.data!,
+        unitCellBasepointId(cover.barX, unitCellRepresentativeWords(cover)),
+      ),
+    );
+  }, [cover, insideActive]);
+  const insideLabelByPoint = useMemo(
+    () =>
+      new Map(
+        (cover?.barX.vertices ?? []).map((vertex) => [
+          vertex.id,
+          vertex.label ?? vertex.id,
+        ]),
+      ),
+    [cover],
+  );
+  const insideFacetColors = useMemo(
+    () =>
+      system.generators.map((_, index) =>
+        generatorColor(
+          system.generators.map((generator) => ({
+            label: generator.label,
+            colorHint: generator.colorHint,
+          })),
+          index,
+          colorScheme,
+        ),
+      ),
+    [colorScheme, system.generators],
+  );
+  // An oblique view of the glued cells, framing the cells and not the ball.
+  const gluedCamera = useMemo(() => {
+    if (!gluedBase || gluedBase.unavailableReason) return undefined;
+    return obliqueCamera(
+      [...gluedBase.cubeVertexIdsByChamber.keys()].map(
+        (id) => gluedBase.positions.get(id)!,
+      ),
+    );
+  }, [gluedBase]);
   const geometricSource = model === "projection";
   // Projection needs validated reflection data. Without it the button is
   // disabled instead of drawing a layout inside a ball it does not live in.
@@ -495,7 +618,12 @@ export function App() {
     if (model === "projection" && !projectionStatus.ok) {
       badges.push("No reflection data: showing the Davis drawing instead");
     }
-    const unitCellText = unitCellBase ? unitCellBadge(unitCellBase) : undefined;
+    const unitCellText =
+      unitCellBase && davisView === "unit-cell"
+        ? unitCellBadge(unitCellBase)
+        : gluedBase
+          ? gluedCellsBadge(gluedBase)
+          : undefined;
     if (unitCellText) badges.push(unitCellText);
     if (model === "davis" && system.geometry) {
       badges.push("Positions from the hyperbolic reflection orbit (a drawing)");
@@ -518,6 +646,8 @@ export function App() {
     system.geometry,
     generation.ball,
     unitCellBase,
+    davisView,
+    gluedBase,
   ]);
   // Placement and labels depend only on (system, ball, projection).  The
   // selected node is highlighted by the renderer, so clicks reuse this base.
@@ -550,7 +680,7 @@ export function App() {
   );
   const unitCellScene = useMemo(
     () =>
-      unitCellBase
+      unitCellBase && unitCellViewActive
         ? buildUnitCellScene(unitCellBase, {
             showCopies: showUnitCellCopies,
             colorScheme,
@@ -565,6 +695,26 @@ export function App() {
       selectedEdgeId,
       selectedNodeId,
       showUnitCellCopies,
+      unitCellBase,
+      unitCellViewActive,
+    ],
+  );
+  const gluedScene = useMemo(
+    () =>
+      gluedBase && unitCellBase
+        ? buildGluedCellsScene(gluedBase, unitCellBase, {
+            showDual: showGluedDual,
+            colorScheme,
+            selectedNodeId,
+            selectedCellId,
+          })
+        : undefined,
+    [
+      colorScheme,
+      gluedBase,
+      selectedCellId,
+      selectedNodeId,
+      showGluedDual,
       unitCellBase,
     ],
   );
@@ -668,10 +818,18 @@ export function App() {
         warnings: gammaScene.warnings,
       };
     }
-    return hatScene ?? barScene ?? unitCellScene ?? sourceScene ?? emptyScene();
+    return (
+      hatScene ??
+      barScene ??
+      unitCellScene ??
+      gluedScene ??
+      sourceScene ??
+      emptyScene()
+    );
   }, [
     barScene,
     gammaScene,
+    gluedScene,
     hatScene,
     sourceScene,
     system.generators,
@@ -762,17 +920,12 @@ export function App() {
     ],
   );
 
-  // The renderer rebuilds edge geometry (arrowheads, wall colouring, ghosting,
-  // projected positions) only when this key changes. Everything that alters
-  // an edge's direction, colour or position must therefore appear here, or the
-  // canvas keeps showing a stale coorientation while the panels report the new
-  // one.
-  const coorientationKey = coorientation
-    ? Object.entries(coorientation.wallSigns)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([id, sign]) => `${id}:${sign}`)
-        .join(",")
-    : "";
+  // The renderer rebuilds edge geometry (wall colouring, ghosting, projected
+  // positions) only when this key changes, so everything that alters an
+  // edge's colour or position must appear here. Edge orientations and cell
+  // roles are not in it: the renderer reads them from the scene data and
+  // rebuilds only its arrowhead and cell layers, which is what a wall flip
+  // changes.
   const structureVersion = [
     "scene-v3",
     model,
@@ -784,7 +937,6 @@ export function App() {
     cover?.barX.geometricEdges.length ?? 0,
     activeBarRelationFamily,
     showWalls ? 1 : 0,
-    coorientationKey,
     wallDisplayMode,
     wallDisplayMode === "selected" ? (activeSelectedWallId ?? "") : "",
     showInducedDirections ? 1 : 0,
@@ -796,7 +948,9 @@ export function App() {
     linkLens === "none" ? "" : (activeBarVertexId ?? ""),
     // Edge fading in focus mode is built with the edges.
     focusActive ? `focus:${selectedNodeId}` : "",
-    unitCellActive ? `unit-cell:${showUnitCellCopies ? 1 : 0}` : "",
+    unitCellActive
+      ? `${davisView}:${showUnitCellCopies ? 1 : 0}:${showGluedDual ? 1 : 0}`
+      : "",
   ].join(":");
   const appearanceVersion = [
     selectedNodeId ?? "",
@@ -893,6 +1047,32 @@ export function App() {
       }
     },
     [model],
+  );
+
+  // Catalogue systems are fetched on first use; the rest switch at once.
+  const pickRequestRef = useRef(0);
+  const handlePickExample = useCallback(
+    (nextExampleId: string) => {
+      const request = ++pickRequestRef.current;
+      if (isExampleLoaded(nextExampleId)) {
+        setPendingExampleId(undefined);
+        handleExampleChange(nextExampleId);
+        return;
+      }
+      setPendingExampleId(nextExampleId);
+      void loadExample(nextExampleId)
+        .then(() => {
+          // A later pick wins over a slower earlier load.
+          if (request !== pickRequestRef.current) return;
+          setPendingExampleId(undefined);
+          handleExampleChange(nextExampleId);
+        })
+        .catch(() => {
+          if (request === pickRequestRef.current)
+            setPendingExampleId(undefined);
+        });
+    },
+    [handleExampleChange],
   );
 
   const handleRadiusChange = useCallback((nextRadius: number) => {
@@ -1354,8 +1534,14 @@ export function App() {
     );
   }, [example.id, model]);
 
+  // The full fibering certificate is passed in: for covers analysed in the
+  // worker the UI holds only a summary, and exports fetch the full one.
   const buildExperimentBundle = useCallback(
-    () => ({
+    (
+      fullVirtualFiberingCertificate:
+        | VirtualAlgebraicFiberingCertificate
+        | undefined,
+    ) => ({
       schemaVersion: 1,
       kind: "wall-coorientation-experiment",
       createdAt: new Date().toISOString(),
@@ -1372,7 +1558,7 @@ export function App() {
       lawfulSubcomplex,
       morseLinks,
       optimization: searchResult,
-      virtualAlgebraicFibering: virtualFiberingCertificate,
+      virtualAlgebraicFibering: fullVirtualFiberingCertificate,
       lawfulSubcomplexVirtualAlgebraicFibering: lawfulFiberingSearchResult,
       fullDavisVirtualAlgebraicFibering: fiberingSearchResult,
       view: {
@@ -1415,14 +1601,17 @@ export function App() {
       system,
       wallDisplayMode,
       wallSystem,
-      virtualFiberingCertificate,
       fiberingSearchResult,
     ],
   );
 
   const handleExport = useCallback(async () => {
     const fileName = `coxeter-walls-${example.id}.coxeter-experiment.json`;
-    const contents = JSON.stringify(buildExperimentBundle(), null, 2);
+    const contents = JSON.stringify(
+      buildExperimentBundle(await loadVirtualFiberingCertificate()),
+      null,
+      2,
+    );
     await exportWithDesktopBridge(
       {
         kind: "experiment-bundle",
@@ -1432,13 +1621,13 @@ export function App() {
       },
       () => downloadText(contents, fileName, "application/json"),
     );
-  }, [buildExperimentBundle, example.id]);
+  }, [buildExperimentBundle, example.id, loadVirtualFiberingCertificate]);
 
   const handleExportVirtualFibering = useCallback(async () => {
     const certificate =
       lawfulFiberingSearchResult?.certificate ??
       fiberingSearchResult?.certificate ??
-      virtualFiberingCertificate;
+      (await loadVirtualFiberingCertificate());
     if (!certificate) return;
     const track =
       certificate.kind ===
@@ -1463,7 +1652,7 @@ export function App() {
     example.id,
     fiberingSearchResult?.certificate,
     lawfulFiberingSearchResult?.certificate,
-    virtualFiberingCertificate,
+    loadVirtualFiberingCertificate,
   ]);
 
   const buildViewSession = useCallback(
@@ -1538,8 +1727,14 @@ export function App() {
 
   const restoreViewSession = useCallback((session: CoverWallViewSession) => {
     coverDiscoveryRunRef.current += 1;
-    if (bundledExamples.some((entry) => entry.id === session.exampleId)) {
-      setExampleId(session.exampleId);
+    if (exampleEntries.some((entry) => entry.id === session.exampleId)) {
+      if (isExampleLoaded(session.exampleId)) {
+        setExampleId(session.exampleId);
+      } else {
+        void loadExample(session.exampleId).then(() =>
+          setExampleId(session.exampleId),
+        );
+      }
     }
     setCoverSource(session.sourceCover);
     setCoverImportError(undefined);
@@ -1996,11 +2191,11 @@ export function App() {
             <span>Source Coxeter system</span>
             <select
               id="example-select"
-              value={exampleId}
-              onChange={(event) => handleExampleChange(event.target.value)}
+              value={pendingExampleId ?? exampleId}
+              onChange={(event) => handlePickExample(event.target.value)}
             >
               <optgroup label="Core and featured examples">
-                {bundledExamples
+                {exampleEntries
                   .filter(
                     (entry) =>
                       entry.role !== "catalogue" &&
@@ -2013,7 +2208,7 @@ export function App() {
                   ))}
               </optgroup>
               <optgroup label="Certified eight-facet catalogue">
-                {bundledExamples
+                {exampleEntries
                   .filter((entry) => entry.role === "catalogue")
                   .map((entry) => (
                     <option key={entry.id} value={entry.id}>
@@ -2022,7 +2217,7 @@ export function App() {
                   ))}
               </optgroup>
               <optgroup label="Certified nine-facet catalogue (Ma-Zheng)">
-                {bundledExamples
+                {exampleEntries
                   .filter((entry) => entry.role === "nine-facet-catalogue")
                   .map((entry) => (
                     <option key={entry.id} value={entry.id}>
@@ -2035,6 +2230,7 @@ export function App() {
           <p className="field-help" data-testid="active-source-system">
             Active source: <strong>{system.name}</strong>
             {coverSource ? " (from the finite action)" : ""}
+            {pendingExampleId ? " · loading the chosen catalogue entry…" : ""}
           </p>
           {uiMode === "research" ? (
             <details
@@ -2215,7 +2411,15 @@ export function App() {
               onChange={setFillAllCells}
             />
           ) : null}
-          {unitCellActive && cover ? (
+          {gluedActive && davisView === "glued" ? (
+            <Toggle
+              checked={showGluedDual}
+              label="Show the dual complex"
+              title="Overlays bar X: a vertex at each cell centre, an edge through each face, a relation polygon around each cell edge"
+              onChange={setShowGluedDual}
+            />
+          ) : null}
+          {unitCellViewActive && cover ? (
             <>
               <Toggle
                 checked={showUnitCellCopies}
@@ -2340,7 +2544,8 @@ export function App() {
             showNodeLabels={showNodeLabels}
             showEdgeLabels={showEdgeLabels}
             showReferenceBall={
-              model === "projection" && Boolean(scene.referenceBallRadius)
+              (model === "projection" || gluedActive) &&
+              Boolean(scene.referenceBallRadius)
             }
             referenceBallRadius={scene.referenceBallRadius}
             labelScope={showNodeLabels || showEdgeLabels ? "budgeted" : "off"}
@@ -2348,11 +2553,18 @@ export function App() {
             cellOpacity={model === "bar-x" ? 0.16 : 0.24}
             topologyMode={model === "hat-x" || model === "bar-x"}
             cameraFocusTarget={
-              unitCellBase?.camera?.target ??
-              (coverCameraOffset ? SCENE_ORIGIN : undefined)
+              (gluedActive
+                ? gluedCamera?.target
+                : unitCellViewActive
+                  ? unitCellBase?.camera?.target
+                  : undefined) ?? (coverCameraOffset ? SCENE_ORIGIN : undefined)
             }
             cameraFocusOffset={
-              unitCellBase?.camera?.offset ?? coverCameraOffset
+              (gluedActive
+                ? gluedCamera?.offset
+                : unitCellViewActive
+                  ? unitCellBase?.camera?.offset
+                  : undefined) ?? coverCameraOffset
             }
             cameraPreset="global"
             occlusionMode={focusActive ? "fade-far" : "hide-far"}
@@ -2432,7 +2644,80 @@ export function App() {
               >
                 Unit cell
               </button>
+              <button
+                type="button"
+                aria-pressed={davisView === "glued"}
+                disabled={!gluedStatus.ok}
+                title={
+                  gluedStatus.ok
+                    ? "The unit cell's chambers as glued polyhedra (the primal picture; bar X is its dual)"
+                    : gluedStatus.reason
+                }
+                onClick={() => setDavisView("glued")}
+              >
+                Glued cells
+              </button>
+              <button
+                type="button"
+                aria-pressed={davisView === "cusps"}
+                disabled={!gluedStatus.ok}
+                title={
+                  gluedStatus.ok
+                    ? "Horosphere sections of the cusps, developed with side pairings"
+                    : gluedStatus.reason
+                }
+                onClick={() => setDavisView("cusps")}
+              >
+                Cusps
+              </button>
+              <button
+                type="button"
+                aria-pressed={davisView === "inside"}
+                disabled={!gluedStatus.ok}
+                title={
+                  gluedStatus.ok
+                    ? "Fly through the manifold: a first-person view from inside H\\H^3"
+                    : gluedStatus.reason
+                }
+                onClick={() => setDavisView("inside")}
+              >
+                Inside
+              </button>
             </div>
+          ) : null}
+          {insideActive && insideData ? (
+            <Suspense
+              fallback={<div className="viewer-progress">Loading…</div>}
+            >
+              <InsideView
+                data={insideData}
+                facetColors={insideFacetColors}
+                labelByPoint={insideLabelByPoint}
+                colorScheme={colorScheme}
+                onCellChange={handleSelectBarVertex}
+              />
+            </Suspense>
+          ) : null}
+          {davisView === "cusps" && gluedActive && gluedBase && unitCellBase ? (
+            gluedBase.cusps && gluedBase.cusps.cusps.length > 0 ? (
+              <Suspense
+                fallback={<div className="viewer-progress">Loading…</div>}
+              >
+                <CuspView
+                  cusps={gluedBase.cusps.cusps}
+                  generators={scene.generators}
+                  labelByPoint={unitCellBase.labelByPoint}
+                  colorScheme={colorScheme}
+                  selectedPointId={selectedNodeId}
+                  onSelectPoint={handleSelectBarVertex}
+                />
+              </Suspense>
+            ) : (
+              <div className="viewer-empty-overlay">
+                <strong>This polyhedron has no ideal vertices.</strong>
+                <span>Its cover is closed, so there are no cusps to show.</span>
+              </div>
+            )
           ) : null}
           {/* The atlas covers the canvas instead of replacing it: SceneView
               stays mounted, so returning to 3D keeps the camera and skips a
@@ -2440,18 +2725,22 @@ export function App() {
           {(model === "hat-x" || model === "bar-x") &&
           cover &&
           coverView === "atlas" ? (
-            <CellAtlas
-              cover={cover}
-              complex={model}
-              wallSystem={wallSystem}
-              coorientation={coorientation}
-              lawfulSubcomplex={lawfulSubcomplex}
-              selectedWallId={activeSelectedWallId}
-              generators={scene.generators}
-              colorScheme={colorScheme}
-              selectedCellId={selectedCellId}
-              onSelectCell={handleAtlasSelectCell}
-            />
+            <Suspense
+              fallback={<div className="viewer-progress">Loading…</div>}
+            >
+              <CellAtlas
+                cover={cover}
+                complex={model}
+                wallSystem={wallSystem}
+                coorientation={coorientation}
+                lawfulSubcomplex={lawfulSubcomplex}
+                selectedWallId={activeSelectedWallId}
+                generators={scene.generators}
+                colorScheme={colorScheme}
+                selectedCellId={selectedCellId}
+                onSelectCell={handleAtlasSelectCell}
+              />
+            </Suspense>
           ) : null}
           {viewerBadges.length > 0 && !sceneEmpty ? (
             <ul className="viewer-badges" aria-label="Drawing status">
@@ -2469,6 +2758,7 @@ export function App() {
               </strong>
               <span>
                 {unitCellBase?.unavailableReason ??
+                  gluedBase?.unavailableReason ??
                   coverMessage ??
                   generation.error}
               </span>

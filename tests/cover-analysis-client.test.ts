@@ -12,7 +12,10 @@ import {
   CoverAnalysisSupersededError,
 } from "../src/app/coverAnalysisClient";
 import { createCoverAnalysisHandler } from "../src/app/coverAnalysisWorkerCore";
-import type { CoverAnalysisWorkerRequest } from "../src/app/coverAnalysisWorkerTypes";
+import {
+  summarizeFiberingCertificate,
+  type CoverAnalysisWorkerRequest,
+} from "../src/app/coverAnalysisWorkerTypes";
 import { buildIdealHyperbolic3CubeS4Cover } from "../src/torsionFree";
 import type { CoxeterSystemInput } from "../src/types";
 
@@ -50,22 +53,30 @@ describe("cover analysis client", () => {
     const client = new CoverAnalysisClient(fakeWorker);
     const inline = analyzeCover(quotient);
     const analysis = await client.analyze(quotient);
-    expect(analysis).toEqual(structuredClone(inline));
+    // The worker keeps the Schreier presentation (megabytes for larger
+    // covers); everything the UI reads matches the inline path.
+    expect(analysis).toEqual(
+      structuredClone({ ...inline, schreierPresentation: undefined }),
+    );
 
     const signs = signsFlipping(1);
     const evaluation = await client.evaluate(signs);
     const coorientation = wallCoorientation(inline.wallSystem!, signs);
     const result = analyzeCoorientation(inline.cover!, coorientation);
     expect(evaluation.result).toEqual(structuredClone(result));
+    const inlineCertificate = fiberingCertificate({
+      quotient,
+      analysis: inline,
+      coorientation,
+      coorientationAnalysis: result,
+    })!;
+    // Each flip carries only the summary the UI shows; an export fetches the
+    // full certificate, which must equal the inline one.
     expect(evaluation.certificate).toEqual(
-      structuredClone(
-        fiberingCertificate({
-          quotient,
-          analysis: inline,
-          coorientation,
-          coorientationAnalysis: result,
-        }),
-      ),
+      structuredClone(summarizeFiberingCertificate(inlineCertificate)),
+    );
+    expect(await client.fullCertificate()).toEqual(
+      structuredClone(inlineCertificate),
     );
     client.dispose();
   });

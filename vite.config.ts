@@ -17,10 +17,19 @@ function chunkForModule(id: string): string | undefined {
     return "vendor-icons";
   }
 
-  // The 51-entry nine-facet catalogue would push the shared examples chunk
-  // past the size budget, so it gets a chunk of its own.
+  // The certified 5D catalogues are loaded on demand (exampleRegistry uses
+  // lazy import.meta.glob), so each gets its own chunk that is fetched only
+  // when a catalogue example is first chosen. Putting them in the shared
+  // examples chunk would pull them back into the startup download.
   if (normalizedId.includes("/src/examples/mazheng_5d_9facet_")) {
     return "examples-nine-facet";
+  }
+  // Three eight-facet files are imported statically by the compact research
+  // targets, so grouping all sixteen would drag the whole group into the
+  // startup download. Left to Vite, those three stay with their importer and
+  // the rest become small chunks fetched on demand.
+  if (normalizedId.includes("/src/examples/tumarkin_5d_8facet_")) {
+    return undefined;
   }
   if (normalizedId.includes("/src/examples/")) {
     return "examples";
