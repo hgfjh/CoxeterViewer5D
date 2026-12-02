@@ -126,6 +126,53 @@ Whether two words name the same drawn chamber is decided in floating point,
 by comparing their Tits-representation matrices to relative precision `1e-7`;
 this only affects which drawn points coincide, never a gluing.
 
+### Glued cells and Cusps (Davis complex, H^3 examples with a cover)
+
+**Glued cells** draws the same unit cell `D` in its primal form: each chamber
+is drawn as the polyhedron it is (24 ideal cubes for the ideal 3-cube cover,
+336 compact tetrahedra for C44), in the Klein model, where faces are flat and
+ideal vertices lie on the sphere at infinity. The polyhedron comes from the
+exact facet normals (each vertex is the point Lorentz-orthogonal to three of
+them), and the basepoint chamber is boosted to the centre of the ball. Faces
+on the boundary of `D` carry the unit cell's gluing tags and colours, so the
+two faces tagged `a` and `a′` are glued; interior faces are left undrawn.
+Ideal vertices are coloured and labelled by cusp. **Show the dual complex**
+overlays bar X: a vertex at each cell centre, an edge through each face and a
+relation polygon around each cell edge. The badge reads, for the ideal cube,
+`24 cells, 49 face pairings, 20 cusps (Klein model)`.
+
+**Cusps** shows each cusp's horosphere section. The cells around an ideal
+vertex with facets `T` meet a horosphere in Euclidean triangles (angles
+`π/m` for the pairs in `T`); in the cover they are the points of one orbit
+of `⟨T⟩`. Each card develops one cusp from one triangle per chamber, placed
+by reflecting across shared sides and grown from the nearest triangle
+outwards, so the result is a compact fundamental domain: the six-triangle
+cusps of the ideal cube appear as hexagons with opposite sides glued. Outline
+sides carry paired tags (`A`, `A′`). Orientability is read off the parity of
+the reflections. For the ideal cube there are 20 torus cusps: the four
+triangle-type vertices `{ij, ik, jk}` have image `S3` in `S4` and give four
+6-triangle cusps each, and the four star-type vertices `{ij, ik, il}`
+generate `S4` and give one 24-triangle cusp each. A closed cover, such as
+C44's, has no ideal vertices and no cusps. Clicking a triangle selects that
+chamber's bar X vertex.
+
+**Inside** is a first-person view from inside the manifold `H \ H^3`, in the
+manner of Weeks's _Curved Spaces_ and SnapPy's inside view. Each pixel follows
+a hyperbolic geodesic through the fundamental chamber; when it leaves through
+facet `k` it is reflected back across that facet and the cell of the
+manifold changes from `p` to `p·s_k`, read from the cover's action table. The
+picture is therefore the exact tiling of `H^3` by chambers: dark lines are
+chamber edges, faint veils are faces tinted by generator, and coloured balls
+are horoballs at the cusps, one colour per cusp. Drag to look; `W A S D` fly,
+`Q`/`E` move down and up, `Shift` moves faster. The heads-up display names
+the cell you are in, and entering a cell selects its bar X vertex in the
+other views. Rendering happens only while something changes, at reduced
+resolution during motion; rays stop after a hyperbolic distance of 7, where
+tiles are smaller than a pixel.
+
+All three views need reflection data in `H^3`; the buttons are disabled, with
+the reason as a tooltip, otherwise.
+
 ## Covers + Walls
 
 The panel reads from top to bottom in the order of the construction: a short
