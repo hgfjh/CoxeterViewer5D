@@ -2118,6 +2118,10 @@ export function App() {
         setWallDisplayMode(action.wallDisplayMode);
       }
       if (action.linkLens) setLinkLens(action.linkLens);
+      if (action.davisView) setDavisView(action.davisView);
+      if (action.showGluedDual !== undefined) {
+        setShowGluedDual(action.showGluedDual);
+      }
       const detailsSelector = action.openDetails;
       if (detailsSelector) {
         // The details element mounts only after the state above renders.
@@ -2628,6 +2632,7 @@ export function App() {
               className={`cover-view-switch${viewerOnly ? " below-ui-toggle" : ""}`}
               role="group"
               aria-label="Davis view"
+              data-tour="davis-view-switch"
             >
               <button
                 type="button"

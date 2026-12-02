@@ -34,7 +34,7 @@ test("walks every step on the ideal 3-cube and records completion", async ({
   await page.goto("/?tour=1");
   const card = tourCard(page);
   await expect(card).toContainText("What CoxeterViewer5D is for");
-  await expect(card).toContainText("1 of 13");
+  await expect(card).toContainText("1 of 17");
 
   await card.getByRole("button", { name: "Start tour" }).click();
   await expect(card).toContainText("Choose a Coxeter system");
@@ -103,6 +103,30 @@ test("walks every step on the ideal 3-cube and records completion", async ({
           page.locator('[data-tour="induced-orientation"]'),
         ).toHaveJSProperty("open", true),
     ],
+    [
+      "The cover as a manifold",
+      () =>
+        expect(
+          page
+            .getByRole("group", { name: "Davis view" })
+            .getByRole("button", { name: "Glued cells" }),
+        ).toHaveAttribute("aria-pressed", "true"),
+    ],
+    [
+      "bar X is the dual picture",
+      () =>
+        expect(
+          page.getByRole("checkbox", { name: "Show the dual complex" }),
+        ).toBeChecked(),
+    ],
+    [
+      "Cusps",
+      () =>
+        expect(page.getByLabel("Cusp cross-sections")).toContainText(
+          "20 cusps, 192 triangles",
+        ),
+    ],
+    ["Inside the manifold", undefined],
     ["Research mode and further reading", undefined],
   ];
   for (const [title, check] of expectations) {
@@ -129,7 +153,7 @@ test("Escape skips the tour and the help button reopens it", async ({
   await expect(page.locator("#example-select")).toHaveValue("I2_5");
 
   await page.getByRole("button", { name: "Start guided tour" }).click();
-  await expect(tourCard(page)).toContainText("1 of 13");
+  await expect(tourCard(page)).toContainText("1 of 17");
   await tourCard(page).getByRole("button", { name: "Skip tour" }).click();
   await expect(page.getByTestId("guided-tour")).toHaveCount(0);
 });

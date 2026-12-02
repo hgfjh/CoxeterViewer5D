@@ -80,11 +80,27 @@ The following never change the mathematical complex:
 Drawing-only nodes and edges carry explicit flags and source IDs. Exported
 research data uses the underlying cellular records, not the mesh coordinates.
 
+## The Glued Cells, Cusps And Inside Views
+
+These views draw the cover as a hyperbolic manifold `M = H \ H^3`. See
+[math.md](math.md#the-cover-as-a-hyperbolic-manifold).
+
+| View        | Exact                                                                                                                            | Drawing choice                                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Glued cells | chamber polyhedra and their positions in the Klein model; face pairings; which cusp each ideal vertex belongs to                 | which fundamental domain (the Dirichlet-style choice of chambers); the scale; the dual-complex overlay's positions          |
+| Cusps       | the cusps (orbits of the vertex stabiliser); each cross-section's triangles, side pairings and orientability; the triangle shape | the scale (horosphere height); the shape of the developed domain, which depends on the order in which triangles were placed |
+| Inside      | the tiling of `H^3` seen from a point of `M`; which cell of `M` each chamber covers; which cusp each horoball belongs to         | horoball size; edge width; face tint; fog; the cutoff at distance 7 and 64 crossings; the colours                           |
+
+"Exact" means exact up to floating point: positions come from the reflection
+data in double precision, and the inside view traces rays in single precision
+on the GPU.
+
 ## How To Read A Claim
 
 Ask four questions:
 
-1. Which layer is active: Davis, `hat X`, `bar X`, Gamma, or Projection?
+1. Which layer is active: Davis (Ball, Unit cell, Glued cells, Cusps or
+   Inside), `hat X`, `bar X`, Gamma, or Projection?
 2. Is the statement about incidence, a finite browser check, or coordinates?
 3. Which source hash and certificate scope support it?
 4. Does a theorem require hypotheses not checked by this artifact?

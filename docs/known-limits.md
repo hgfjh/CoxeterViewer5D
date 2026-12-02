@@ -254,6 +254,23 @@ and PCA are projection conventions. Do not read Euclidean distances, angles,
 or apparent intersections as hyperbolic facts unless an attached certificate
 states a narrower verified bound.
 
+## Glued Cells, Cusps And Inside
+
+- These views need reflection data in `H^3` and a loaded cover. Other
+  dimensions, and examples without geometry, disable the buttons and say why.
+- **Cusps** handles ideal vertices where exactly three facets meet, as in the
+  ideal cube. An ideal vertex where four or more facets meet (a rectangle
+  link, for example) is not developed yet.
+- **Inside** needs WebGL2 and supports at most 8 facets and 8 ideal vertices.
+  Rays stop after hyperbolic distance 7 or 64 facet crossings, whichever comes
+  first. Rays are traced in single precision on the GPU, and the reflections
+  accumulate rounding error, so far tiles can show slight seams.
+- The horoball size in **Inside** is a fixed drawing choice. It is not chosen
+  to make the horoballs disjoint or maximal.
+- The developed cusp domains and the Glued cells fundamental domain are one
+  choice among many. A different spanning tree gives a different, equally
+  valid picture.
+
 ## Non-Planar Gamma
 
 The defining graph can be non-planar. Its 2D view may contain crossings when a

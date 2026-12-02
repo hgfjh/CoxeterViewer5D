@@ -15,6 +15,8 @@ export interface TourAction {
   selectNode?: string;
   wallDisplayMode?: "all" | "selected";
   linkLens?: "none" | "ascending" | "descending";
+  davisView?: "ball" | "unit-cell" | "glued" | "cusps" | "inside";
+  showGluedDual?: boolean;
   /** Selector of a closed <details> element to open after the step renders. */
   openDetails?: string;
 }
@@ -66,7 +68,7 @@ export const tourSteps: readonly AppTourStep[] = [
     id: "davis",
     title: "The Davis complex near the identity",
     target: '[data-testid="scene-canvas"]',
-    action: { model: "davis", radius: 3, selectNode: "e" },
+    action: { model: "davis", davisView: "ball", radius: 3, selectNode: "e" },
     body: [
       "Vertices are the group elements of word length at most 3, joined by edges coloured by generator. Each pair with m = 3 contributes one hexagon (a 2m-gon) for every coset of the subgroup ⟨s, t⟩ that it generates.",
       "A hexagon is filled only when its whole boundary lies inside the ball. Each element w is placed at its reflection orbit point w·x₀ and drawn by a central projection that keeps every hexagon flat, so the cells sit inside their edges. Incidence is exact; the positions are a drawing.",
@@ -145,6 +147,7 @@ export const tourSteps: readonly AppTourStep[] = [
     title: "Links and the fibering certificate",
     target: '[aria-label="Virtual algebraic fibering certificate"]',
     action: {
+      model: "bar-x",
       linkLens: "ascending",
       openDetails: '[data-tour="induced-orientation"]',
     },
@@ -152,6 +155,48 @@ export const tourSteps: readonly AppTourStep[] = [
       "At each vertex the ascending and descending links record which incident edges point up and which point down. The Morse-theoretic argument needs these links to be connected, and the viewer now highlights the ascending link at the chosen vertex.",
       "Run lawful-first certification checks the lawful complex first and falls back to the full Davis quotient. On this example the first check passes in under a second, and the certificate can be exported as JSON.",
     ],
+  },
+  {
+    id: "glued",
+    title: "The cover as a manifold",
+    target: '[data-tour="davis-view-switch"]',
+    action: { model: "davis", davisView: "glued", showGluedDual: false },
+    body: [
+      "The quotient H \\ H³ is a hyperbolic 3-manifold built from 24 ideal cubes, one for each vertex of bar X. Glued cells draws them as the polyhedra they are, in the Klein model, where faces are flat and ideal vertices lie on the sphere at infinity.",
+      "Faces with the same tag (a and a′) are glued to each other. Ideal vertices are coloured by the cusp they belong to. The cubes' positions are exact; which 24 cubes are drawn is a choice of fundamental domain.",
+    ],
+    hint: "Drag to orbit. Click a face to see its partner.",
+  },
+  {
+    id: "dual",
+    title: "bar X is the dual picture",
+    target: '[data-testid="scene-canvas"]',
+    action: { davisView: "glued", showGluedDual: true },
+    body: [
+      "Now bar X is overlaid: a vertex at the centre of each cube, an edge through each face, and a hexagon around each edge of a cube. A cube edge is surrounded by six cubes, which is the hexagon's six sides.",
+      "The ideal vertices have no cell in bar X: their links are Euclidean triangles, not spherical, so they are the cusps of the manifold.",
+    ],
+  },
+  {
+    id: "cusps",
+    title: "Cusps",
+    target: '[aria-label="Cusp cross-sections"]',
+    action: { davisView: "cusps" },
+    body: [
+      "Near an ideal vertex, a horosphere cuts the cubes around it in equilateral triangles. In the cover these triangles close up into a flat torus, one per cusp: 16 cusps of 6 triangles, drawn as hexagons, and 4 cusps of 24.",
+      "Sides with the same letter are glued. Clicking a triangle selects its cube.",
+    ],
+  },
+  {
+    id: "inside",
+    title: "Inside the manifold",
+    target: '[aria-label="Inside view"]',
+    action: { davisView: "inside" },
+    body: [
+      "This is the manifold seen from inside, ray traced as in Weeks's Curved Spaces and SnapPy. A ray that crosses a face carries on into the cube glued there, so you see the tiling of H³ by cubes, each labelled by the cube of the manifold it covers.",
+      "Dark lines are cube edges, faint veils are faces tinted by generator, and coloured balls are the cusps. The heads-up display names the cube you are in.",
+    ],
+    hint: "Drag to look. W A S D to fly, Q and E for down and up. On a touch screen, hold the Forward, Back, Up and Down buttons.",
   },
   {
     id: "next",
