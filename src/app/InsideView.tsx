@@ -3,6 +3,7 @@ import * as THREE from "three";
 import {
   INSIDE_FRAGMENT_SHADER,
   INSIDE_VERTEX_SHADER,
+  MAX_CUSP_COLORS,
   MAX_FACETS,
   MAX_IDEAL_VERTICES,
   initialCamera,
@@ -11,6 +12,7 @@ import {
   type InsideCamera,
   type InsideViewData,
 } from "../render/insideView";
+import { cuspColorRgb } from "../render/cuspPalette";
 
 export interface InsideViewProps {
   data: InsideViewData;
@@ -119,7 +121,8 @@ export function InsideView(props: InsideViewProps) {
       uBackground: { value: new THREE.Color() },
       uEdgeColor: { value: new THREE.Color() },
       uEdgeWidth: { value: 0.035 },
-      uHoroball: { value: 0.12 },
+      uHoroball: { value: data.horoball },
+      uCuspColors: { value: [] as THREE.Color[] },
       uMaxCrossings: { value: 64 },
       // Beyond about 7 units the tiles are smaller than a pixel.
       uMaxDistance: { value: 7 },
@@ -157,6 +160,11 @@ export function InsideView(props: InsideViewProps) {
       );
       uniforms.uEdgeColor.value.set(
         colorScheme === "dark" ? "#e2e8f0" : "#1e293b",
+      );
+      // The same colours as the Glued cells and Cusps views.
+      uniforms.uCuspColors.value = Array.from(
+        { length: MAX_CUSP_COLORS },
+        (_, index) => new THREE.Color(...cuspColorRgb(index, colorScheme)),
       );
       uniforms.uFacetColors.value = pad(
         facetColors.map((color) => new THREE.Color(color)),

@@ -748,11 +748,22 @@ repeated label or colour is the gluing seen directly.
 A cusp is drawn as a horoball `{x : -<x, u> <= h}`, where `u` is the ideal
 vertex as a null vector with `u_0 = 1` in the boosted coordinates. Reflections
 across facets through `u` fix `u`, so a horoball continues correctly across
-chambers. The ball takes the colour of the cusp of `M` that it belongs to.
+chambers. The ball takes the colour of the cusp of `M` that it belongs to; the
+Glued cells and Cusps views use the same colours.
+
+The horoballs at distinct cusp points `u` and `v` are tangent when
+`h^2 = -<u, v> / 2`. The closest cusp points in the tiling are among the ideal
+vertices of `P` and their mirror images across one facet, so the view takes
+the minimum of `-<u, v>` over those pairs and draws `h` at 60% of the
+tangency value. For the ideal cube, adjacent corners have `-<u, v> = 2/3`, so
+the horoballs would touch at `h = 1/sqrt(3)`, at the midpoint of the shared
+edge, and are drawn at `h = 0.6/sqrt(3)`. Each horoball is shaded by the
+angle between the ray and the horosphere's normal: at the hit `x` with
+tangent `w`, that cosine is `|<w, u>| / |<x, u>|`.
 
 Not exact:
 
-- the horoball size `h = 0.12`;
+- the horoball size, 60% of the tangency value, and its shading;
 - the edge width;
 - the face tint and the fog;
 - the cutoffs at hyperbolic distance 7 and 64 crossings.

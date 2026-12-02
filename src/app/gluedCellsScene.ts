@@ -18,6 +18,7 @@ import type {
   SceneGenerator,
   SceneNode,
 } from "../render/SceneView";
+import { cuspColor } from "../render/cuspPalette";
 import { GLUING_TAG_PALETTE, type UnitCellBase } from "./unitCellScene";
 
 /**
@@ -244,10 +245,6 @@ export interface GluedCellsSceneOptions {
   colorScheme?: "light" | "dark";
 }
 
-const CUSP_COLORS = {
-  light: ["#0f766e", "#7c3aed", "#b45309", "#be185d", "#1d4ed8", "#4d7c0f"],
-  dark: ["#5eead4", "#c4b5fd", "#fcd34d", "#f9a8d4", "#93c5fd", "#bef264"],
-} as const;
 const CUBE_EDGE_COLOR = { light: "#475569", dark: "#94a3b8" } as const;
 
 export function buildGluedCellsScene(
@@ -274,7 +271,7 @@ export function buildGluedCellsScene(
   }
   const scheme = options.colorScheme ?? "light";
   const tagPalette = GLUING_TAG_PALETTE[scheme];
-  const cuspPalette = CUSP_COLORS[scheme];
+  const dual = options.showDual;
   const selectedChamber = options.selectedNodeId
     ? unitBase.chamberById.get(options.selectedNodeId)
     : undefined;
@@ -302,14 +299,16 @@ export function buildGluedCellsScene(
     nodes.push({
       id,
       label: meta.cuspId ? `cusp ${meta.cuspId.slice(4)}` : undefined,
-      compactLabel: meta.cuspId ? `c${meta.cuspId.slice(4)}` : "",
+      // Under the dual overlay the cube layer steps back: cusp colours stay,
+      // their labels go, so the bar X labels can be read.
+      compactLabel: meta.cuspId && !dual ? `c${meta.cuspId.slice(4)}` : "",
       length: 0,
       position: base.positions.get(id),
       drawingOnly: true,
       colorHint: meta.ideal
-        ? cuspPalette[cuspIndex % cuspPalette.length]
+        ? cuspColor(cuspIndex, scheme)
         : CUBE_EDGE_COLOR[scheme],
-      nodeScale: meta.ideal ? 0.7 : 0.35,
+      nodeScale: meta.ideal ? (dual ? 0.5 : 0.7) : 0.35,
       labelTone: "muted",
       labelScale: 0.8,
       labelPriority: 100,
@@ -325,7 +324,9 @@ export function buildGluedCellsScene(
     nodes.push({
       id: chamber.id,
       label: representative ? label : `≡ ${label}`,
-      compactLabel: representative ? label : `≡ ${label}`,
+      // Ghost chambers outside D repeat labels already shown on D; naming
+      // them all buried the dual complex.
+      compactLabel: representative ? label : "",
       length: chamber.word.length,
       position: base.positions.get(chamber.id),
       ghost: !representative,
@@ -344,6 +345,7 @@ export function buildGluedCellsScene(
     compactLabel: "",
     colorHint: CUBE_EDGE_COLOR[scheme],
     drawingOnly: true,
+    faint: dual || undefined,
   }));
 
   const cells: SceneCell[] = [];
@@ -356,6 +358,8 @@ export function buildGluedCellsScene(
       boundaryNodeIds: face.vertexIds,
       colorHint: color,
       readabilityRole: focus ? "focus" : undefined,
+      // Under the dual overlay, faces become outlines (filled on hover).
+      outlineOnly: dual && !focus ? true : undefined,
     });
     // The tag sits at the face centre, so a and a' are read off the faces
     // that are glued.
@@ -371,6 +375,7 @@ export function buildGluedCellsScene(
       labelTone: "accent",
       colorHint: color,
       nodeScale: focus ? 0.8 : 0.45,
+      hidden: dual && !focus ? true : undefined,
       alwaysLabel: focus || undefined,
       labelScale: focus ? 1.2 : 0.95,
       labelPriority: focus ? 5_000 : 2_000 - face.stub.pairIndex,
@@ -399,7 +404,10 @@ export function buildGluedCellsScene(
         generatorPair: cell.generatorPair,
         boundaryNodeIds: cell.boundaryChamberIds,
         sourceCellId: cell.id,
-        outlineOnly: cell.id !== options.selectedCellId,
+        // The dual's relation polygons are what this overlay is for, so they
+        // are filled; the cube faces behind them are outlines.
+        readabilityRole:
+          cell.id === options.selectedCellId ? "focus" : "context",
       });
     }
   }

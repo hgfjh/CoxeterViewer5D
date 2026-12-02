@@ -848,3 +848,28 @@ test("certifies the smaller lawful complex before building the full Davis quotie
     card.getByRole("heading", { name: "Track B (full Davis quotient)" }),
   ).toHaveCount(0);
 });
+
+test("switching examples and back keeps the viewer alive", async ({ page }) => {
+  test.setTimeout(90_000);
+  // A previous example's Cayley ball is kept while the next one generates.
+  // Drawing it with the new system crashed the page (A3 -> I2(5)).
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/");
+  const select = page.locator("#example-select");
+  const vertices = page.locator(".stat", { hasText: "Vertices" });
+  for (const [id, count] of [
+    ["A3", "23"],
+    ["ideal_hyperbolic_3_cube_m3", "175"],
+  ]) {
+    await select.selectOption(id);
+    // Wait for this example's ball, so the switch back starts from it.
+    await expect(vertices).toContainText(count, { timeout: 30_000 });
+    await select.selectOption("I2_5");
+    await expect(select).toHaveValue("I2_5");
+    await expect(page.getByTestId("scene-canvas")).toBeVisible();
+  }
+  await page.waitForTimeout(1000);
+  expect(errors).toEqual([]);
+  await expect(page.locator(".app-crash")).toHaveCount(0);
+});

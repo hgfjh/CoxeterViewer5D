@@ -34,7 +34,11 @@ import {
   type SceneGenerator,
   type SceneNode,
 } from "../render/SceneView";
-import type { GeneratedCayleyBall, HyperbolicProjection } from "../types";
+import type {
+  CoxeterSystemInput,
+  GeneratedCayleyBall,
+  HyperbolicProjection,
+} from "../types";
 import {
   FullDavisCertificationClient,
   LawfulCertificationClient,
@@ -110,6 +114,7 @@ import { COVER_WORKER_MIN_LIFT_EDGES, coverWorkSize } from "./coverAnalysis";
 import { scheduleIdleTask } from "./idle";
 import type { VirtualAlgebraicFiberingCertificate } from "../fibering/certificate";
 import { buildInsideViewData } from "../render/insideView";
+import { manifoldViewInspectorSummary } from "./manifoldViewsInspector";
 import { unitCellBasepointId } from "../davis/unitCell";
 import { buildHyperbolicReflectionData } from "../geometry/geometricMode";
 import { generatorColor } from "../render/SceneView";
@@ -158,8 +163,31 @@ const InsideView = lazy(() =>
 type UiMode = "teaching" | "research";
 type ColorScheme = "light" | "dark";
 
+/** Inspector headers for the Davis views that show the cover as a manifold. */
+const DAVIS_VIEW_HEADERS: Partial<
+  Record<string, { label: string; description: string }>
+> = {
+  glued: {
+    label: "Glued cells",
+    description:
+      "Use this view to see the cover as a hyperbolic manifold built from polyhedra, and how their faces are glued.",
+  },
+  cusps: {
+    label: "Cusps",
+    description:
+      "Use this view to see the shape of each cusp: a flat torus tiled by triangles.",
+  },
+  inside: {
+    label: "Inside view",
+    description:
+      "Use this view to fly through the manifold and watch the gluing from inside.",
+  },
+};
+
 interface GenerationState {
   ball?: GeneratedCayleyBall;
+  /** The system the ball was generated for (see `ball` in App). */
+  ballSystem?: CoxeterSystemInput;
   pending: boolean;
   error?: string;
   generationMs?: number;
@@ -177,7 +205,6 @@ interface RenderScene {
 
 const DEFAULT_COVER = parseQuotientComplex(I2_5IdentityQuotient);
 // Stable reference: a fresh [0, 0, 0] per render re-ran the renderer update.
-const SCENE_ORIGIN: [number, number, number] = [0, 0, 0];
 const IDEAL_3_CUBE_EXAMPLE_ID = "ideal_hyperbolic_3_cube_m3";
 const C44_TETRAHEDRON_EXAMPLE_ID = "compact_3_tetrahedron_c44_2233";
 const COLOR_SCHEME_KEY = "coxeter-viewer:color-scheme";
@@ -423,6 +450,7 @@ export function App() {
         if (!active) return;
         setGeneration({
           ball: result.ball,
+          ballSystem: system,
           pending: false,
           requestId: result.requestId,
           generationMs: result.generationMs,
@@ -440,6 +468,12 @@ export function App() {
       active = false;
     };
   }, [example.id, generationClient, radius, system]);
+
+  // While a new example's ball is generated the previous ball is kept in
+  // state, so a radius change does not blank the view. It must never be
+  // drawn with a different system: its generator indices would run past
+  // the new system's reflections (A3's s2 does not exist in I2(5)).
+  const ball = generation.ballSystem === system ? generation.ball : undefined;
 
   const coverState = useCoverAnalysis(
     coverSource,
@@ -633,7 +667,7 @@ export function App() {
     if (
       sourceModelActive &&
       !unitCellBase &&
-      generation.ball?.metadata.deduplication === "rounded-matrix"
+      ball?.metadata.deduplication === "rounded-matrix"
     ) {
       badges.push("Elements identified by rounded matrices (approximate)");
     }
@@ -644,7 +678,7 @@ export function App() {
     projectionStatus.ok,
     sourceModelActive,
     system.geometry,
-    generation.ball,
+    ball,
     unitCellBase,
     davisView,
     gluedBase,
@@ -655,16 +689,16 @@ export function App() {
     () =>
       !sourceModelActive || unitCellActive
         ? undefined
-        : generation.ball
+        : ball
           ? measure("source-scene", () =>
-              buildSourceComplexBase(system, generation.ball!, {
+              buildSourceComplexBase(system, ball, {
                 geometric: geometricSource,
                 projection,
               }),
             )
           : emptyScene(generation.error),
     [
-      generation.ball,
+      ball,
       generation.error,
       geometricSource,
       projection,
@@ -857,6 +891,22 @@ export function App() {
       measure(
         "inspector-summary",
         () =>
+          (model === "davis" &&
+          (davisView === "glued" ||
+            davisView === "cusps" ||
+            davisView === "inside")
+            ? manifoldViewInspectorSummary({
+                view: davisView,
+                glued: gluedBase,
+                inside: insideData,
+                labelByPoint: insideLabelByPoint,
+                generatorLabels: system.generators.map(
+                  (generator) => generator.label,
+                ),
+                selectedNodeId,
+                selectedCellId,
+              })
+            : undefined) ??
           (unitCellBase
             ? unitCellInspectorSummary(unitCellBase, {
                 selectedNodeId,
@@ -883,6 +933,10 @@ export function App() {
     [
       activeBarVertexId,
       activeSelectedWallId,
+      davisView,
+      gluedBase,
+      insideData,
+      insideLabelByPoint,
       selectedEdgeId,
       cover,
       lawfulSubcomplex,
@@ -892,6 +946,7 @@ export function App() {
       scene,
       selectedCellId,
       selectedNodeId,
+      system.generators,
       system.name,
       unitCellBase,
       wallSystem,
@@ -2019,24 +2074,39 @@ export function App() {
   const semanticEdgeCount = scene.edges.filter(
     (edge) => !edge.drawingOnly,
   ).length;
-  const coverCameraOffset = useMemo<
-    [number, number, number] | undefined
+  // The cover views are framed on their own vertices: aimed at the centroid
+  // and backed off by the radius about it. Aiming at the origin put drawings
+  // that are not centred there (I2(5)'s decagon) small and low in the frame.
+  const coverCamera = useMemo<
+    | { target: [number, number, number]; offset: [number, number, number] }
+    | undefined
   >(() => {
     if (model !== "hat-x" && model !== "bar-x") return undefined;
-    let radius = 1;
+    const points: Array<readonly [number, number, number]> = [];
     for (const node of scene.nodes) {
-      if (node.drawingOnly || !node.position) continue;
-      radius = Math.max(radius, Math.hypot(...node.position));
+      if (!node.drawingOnly && node.position) points.push(node.position);
     }
     for (const cell of scene.cells) {
-      if (cell.drawingInteriorPoint) {
-        radius = Math.max(radius, Math.hypot(...cell.drawingInteriorPoint));
-      }
-      for (const point of cell.drawingInteriorRing ?? []) {
-        radius = Math.max(radius, Math.hypot(...point));
-      }
+      if (cell.drawingInteriorPoint) points.push(cell.drawingInteriorPoint);
+      for (const point of cell.drawingInteriorRing ?? []) points.push(point);
     }
-    return [0, -radius * 2.25, radius * 1.3];
+    if (points.length === 0) return undefined;
+    const target = [0, 1, 2].map(
+      (axis) =>
+        points.reduce((sum, point) => sum + point[axis], 0) / points.length,
+    ) as [number, number, number];
+    let radius = 1;
+    for (const point of points) {
+      radius = Math.max(
+        radius,
+        Math.hypot(
+          point[0] - target[0],
+          point[1] - target[1],
+          point[2] - target[2],
+        ),
+      );
+    }
+    return { target, offset: [0, -radius * 2.25, radius * 1.3] };
   }, [model, scene.cells, scene.nodes]);
   // Stable handlers keep the memoized research panel from re-rendering on
   // unrelated App updates.
@@ -2561,14 +2631,14 @@ export function App() {
                 ? gluedCamera?.target
                 : unitCellViewActive
                   ? unitCellBase?.camera?.target
-                  : undefined) ?? (coverCameraOffset ? SCENE_ORIGIN : undefined)
+                  : undefined) ?? coverCamera?.target
             }
             cameraFocusOffset={
               (gluedActive
                 ? gluedCamera?.offset
                 : unitCellViewActive
                   ? unitCellBase?.camera?.offset
-                  : undefined) ?? coverCameraOffset
+                  : undefined) ?? coverCamera?.offset
             }
             cameraPreset="global"
             occlusionMode={focusActive ? "fade-far" : "hide-far"}
@@ -2788,8 +2858,16 @@ export function App() {
 
       <aside className="right-rail" aria-label="Inspector and research tools">
         <ResearchInspector
-          modelLabel={currentModel.teachingLabel}
-          modelDescription={currentModel.whyUseIt}
+          modelLabel={
+            model === "davis" && davisView in DAVIS_VIEW_HEADERS
+              ? DAVIS_VIEW_HEADERS[davisView]!.label
+              : currentModel.teachingLabel
+          }
+          modelDescription={
+            model === "davis" && davisView in DAVIS_VIEW_HEADERS
+              ? DAVIS_VIEW_HEADERS[davisView]!.description
+              : currentModel.whyUseIt
+          }
           summary={inspectorSummary}
           warnings={warnings}
         />

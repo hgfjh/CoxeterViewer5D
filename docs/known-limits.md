@@ -265,8 +265,10 @@ states a narrower verified bound.
   Rays stop after hyperbolic distance 7 or 64 facet crossings, whichever comes
   first. Rays are traced in single precision on the GPU, and the reflections
   accumulate rounding error, so far tiles can show slight seams.
-- The horoball size in **Inside** is a fixed drawing choice. It is not chosen
-  to make the horoballs disjoint or maximal.
+- The horoball size in **Inside** is a drawing choice: 60% of the size at
+  which the nearest horoballs (among the chamber's ideal vertices and their
+  mirror images across one facet) would touch. Pairs further apart in the
+  tiling are not checked.
 - The developed cusp domains and the Glued cells fundamental domain are one
   choice among many. A different spanning tree gives a different, equally
   valid picture.

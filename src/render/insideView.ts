@@ -23,6 +23,10 @@ import type { HyperbolicReflectionData } from "../geometry/geometricMode";
  */
 export const MAX_FACETS = 8;
 export const MAX_IDEAL_VERTICES = 8;
+/** Cusp colours are a uniform array; larger indices wrap around. */
+export const MAX_CUSP_COLORS = 64;
+/** Horoballs are drawn at this fraction of the size at which they touch. */
+export const HOROBALL_FRACTION = 0.6;
 
 export interface InsideViewData {
   facetCount: number;
@@ -36,6 +40,11 @@ export interface InsideViewData {
   /** cusp[p * MAX_IDEAL_VERTICES + v] = cusp index of ideal vertex v at p. */
   cusp: Int32Array;
   cuspCount: number;
+  /**
+   * Horoball size h: the ball at ideal vertex u is {x : -<x, u> <= h}.
+   * A drawing choice, see `horoballSize`.
+   */
+  horoball: number;
   pointIds: string[];
   basePoint: number;
 }
@@ -90,9 +99,50 @@ export function buildInsideViewData(
     act,
     cusp,
     cuspCount: cusps.cusps.length,
+    horoball: horoballSize(idealVertices, normals),
     pointIds,
     basePoint: indexOf.get(basepointId) ?? 0,
   };
+}
+
+/**
+ * Horoball size for the inside view, a drawing choice.
+ *
+ * The horoballs {-<x, u> <= h} and {-<x, v> <= h} at distinct ideal points
+ * u, v are tangent when h^2 = -<u, v> / 2. The nearest pairs of cusp points
+ * in the tiling are among the ideal vertices of the chamber and their
+ * mirror images across one facet, so the largest h for which no two
+ * horoballs overlap is bounded by the minimum over those pairs. We draw
+ * HOROBALL_FRACTION of it: large enough that the cusps hide the region
+ * where infinitely many edges converge, small enough that they stay apart.
+ */
+export function horoballSize(
+  idealVertices: number[][],
+  normals: number[][],
+): number {
+  if (idealVertices.length === 0) return 0;
+  const reflect = (u: number[], n: number[]) => {
+    const c = 2 * lorentz(u, n);
+    return u.map((x, i) => x - c * n[i]);
+  };
+  const images = [
+    ...idealVertices,
+    ...normals.flatMap((n) =>
+      idealVertices
+        // A vertex on the mirror is fixed: its image is the same cusp point.
+        .filter((u) => Math.abs(lorentz(u, n)) > 1e-9)
+        .map((u) => reflect(u, n)),
+    ),
+  ];
+  let smallest = Infinity;
+  for (const u of idealVertices) {
+    for (const v of images) {
+      const product = -lorentz(u, v);
+      if (product > 1e-9) smallest = Math.min(smallest, product);
+    }
+  }
+  if (!Number.isFinite(smallest)) return 0.12;
+  return HOROBALL_FRACTION * Math.sqrt(smallest / 2);
 }
 
 export function lorentz(a: number[], b: number[]) {
@@ -248,10 +298,10 @@ uniform float uMaxDistance;
 
 float ldot(vec4 a, vec4 b) { return -a.x * b.x + dot(a.yzw, b.yzw); }
 
+uniform vec3 uCuspColors[${MAX_CUSP_COLORS}];
+
 vec3 cuspColor(int index) {
-  float h = fract(float(index) * 0.618034 + 0.12);
-  vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
-  return mix(vec3(0.55), k, 0.65);
+  return uCuspColors[index % ${MAX_CUSP_COLORS}];
 }
 
 void main() {
@@ -308,7 +358,15 @@ void main() {
     if (horoVertex >= 0 && tHoro <= tExit) {
       int c = texelFetch(uCusp, ivec2(horoVertex, point), 0).r;
       travelled += tHoro;
-      hitColor = c >= 0 ? cuspColor(c) : vec3(0.6);
+      // Shade by the angle between the ray and the horosphere's normal. At
+      // the hit x with tangent w, the normal is -u - <u, x> x, of length
+      // |<u, x>|, and <w, normal> = -<w, u>; so cos = |<w, u>| / |<x, u>|.
+      vec4 xh = cosh(tHoro) * p + sinh(tHoro) * v;
+      vec4 wh = sinh(tHoro) * p + cosh(tHoro) * v;
+      vec4 u = uIdeal[horoVertex];
+      float facing = clamp(abs(ldot(wh, u)) / max(1e-6, abs(ldot(xh, u))), 0.0, 1.0);
+      vec3 base = c >= 0 ? cuspColor(c) : vec3(0.6);
+      hitColor = base * (0.5 + 0.5 * facing);
       hit = true;
       break;
     }
@@ -342,7 +400,7 @@ void main() {
     if (next >= 0) point = next;
   }
   // Fog by hyperbolic distance: far tiles fade into the background.
-  float fog = hit ? exp(-0.18 * travelled) : 0.0;
+  float fog = hit ? exp(-0.3 * travelled) : 0.0;
   vec3 color = mix(uBackground, hitColor, fog);
   color = mix(color, tint / max(tintAlpha, 1e-4), tintAlpha * 0.6);
   outColor = vec4(color, 1.0);

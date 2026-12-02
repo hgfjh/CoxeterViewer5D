@@ -3,7 +3,9 @@ import { buildCoverCompression } from "../src/compression";
 import { unitCellBasepointId } from "../src/davis/unitCell";
 import { buildHyperbolicReflectionData } from "../src/geometry/geometricMode";
 import {
+  HOROBALL_FRACTION,
   buildInsideViewData,
+  horoballSize,
   initialCamera,
   lorentz,
   moveCamera,
@@ -11,6 +13,7 @@ import {
   type InsideCamera,
 } from "../src/render/insideView";
 import { unitCellRepresentativeWords } from "../src/app/unitCellScene";
+import { cuspColor, cuspColorRgb } from "../src/render/cuspPalette";
 import { buildIdealHyperbolic3CubeS4Cover } from "../src/torsionFree";
 import IDEAL_3_CUBE from "../src/examples/ideal_hyperbolic_3_cube_m3.json";
 import type { CoxeterSystemInput } from "../src/types";
@@ -74,5 +77,38 @@ describe("first-person inside view of the ideal-cube cover", () => {
     }
     expect(camera.point).toBe(start.point);
     expect(lorentz(camera.frame[0], [1, 0, 0, 0])).toBeCloseTo(-1, 6);
+  });
+});
+
+describe("horoball size", () => {
+  it("is 60% of the tangency size for the regular ideal cube", () => {
+    // Adjacent ideal corners u, v of the cube satisfy -<u, v> = 2/3 when
+    // u_0 = v_0 = 1, so the horoballs touch at h = sqrt(1/3) (they meet at
+    // the midpoint of the shared edge).
+    expect(data.horoball).toBeCloseTo(HOROBALL_FRACTION * Math.sqrt(1 / 3), 8);
+  });
+
+  it("is zero for a polyhedron without ideal vertices", () => {
+    expect(horoballSize([], data.normals)).toBe(0);
+  });
+});
+
+describe("cusp palette", () => {
+  it("gives every cusp of the ideal-cube cover its own colour", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const colours = Array.from({ length: 20 }, (_, index) =>
+        cuspColor(index, scheme),
+      );
+      expect(new Set(colours).size).toBe(20);
+      for (const colour of colours) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+    }
+  });
+
+  it("matches the hex form and the shader's RGB form", () => {
+    const [r, g, b] = cuspColorRgb(7, "dark");
+    const hex = cuspColor(7, "dark");
+    expect(parseInt(hex.slice(1, 3), 16)).toBe(Math.round(r * 255));
+    expect(parseInt(hex.slice(3, 5), 16)).toBe(Math.round(g * 255));
+    expect(parseInt(hex.slice(5, 7), 16)).toBe(Math.round(b * 255));
   });
 });

@@ -1674,6 +1674,23 @@ textarea {
   cursor: pointer;
 }
 
+/* Each card is tinted with its cusp's colour (src/render/cuspPalette.ts), the
+   colour the same cusp has in the Glued cells and Inside views. */
+.cusp-view-card .cell-atlas-fill {
+  fill: var(--cusp-color);
+  fill-opacity: 0.12;
+}
+
+.cusp-view-swatch {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.35em;
+  border-radius: 50%;
+  background: var(--cusp-color);
+  vertical-align: baseline;
+}
+
 .cusp-view-triangle:hover .cell-atlas-fill,
 .cusp-view-triangle[data-selected] .cell-atlas-fill {
   fill: var(--accent-soft);
@@ -1768,4 +1785,31 @@ textarea {
   .inside-view-fly {
     display: grid;
   }
+}
+
+.app-crash {
+  max-width: 40rem;
+  margin: 10vh auto;
+  padding: 1.5rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.app-crash pre {
+  white-space: pre-wrap;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: rgb(127 127 127 / 12%);
+  font-size: 0.875rem;
+}
+
+.app-crash button {
+  padding: 0.5rem 1.25rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-crash-note {
+  font-size: 0.875rem;
+  opacity: 0.75;
 }
