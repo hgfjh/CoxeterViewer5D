@@ -158,6 +158,7 @@ function parseArgs(argv) {
     report: undefined,
     machineClass: "local-dev-laptop",
     suite: "core",
+    samples: undefined,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -185,8 +186,20 @@ function parseArgs(argv) {
       index += 1;
       continue;
     }
+    if (arg === "--samples") {
+      args.samples = Number(argv[index + 1]);
+      index += 1;
+      if (!Number.isInteger(args.samples) || args.samples < 1) {
+        throw new Error("--samples must be a positive integer");
+      }
+      continue;
+    }
     throw new Error(`unknown timed benchmark argument: ${arg}`);
   }
+  // A stored baseline sets every machine budget, so one lucky or unlucky run
+  // must not decide it: --write defaults to the median of five runs. Checks
+  // stay at one run, the cost of a single CI gate.
+  args.samples ??= args.write && args.suite === "core" ? 5 : 1;
   if (!LONG_TASK_BUDGET_PROFILES[args.machineClass]) {
     throw new Error(
       `unknown timed benchmark machine class: ${args.machineClass}`,
@@ -513,9 +526,51 @@ async function runLoadCase(page, id, cacheState, action) {
   return result;
 }
 
+const SCENE_QUIET_MS = 400;
+const SCENE_QUIET_TIMEOUT_MS = 10_000;
+
+/**
+ * Wait until the scene has not rebuilt for SCENE_QUIET_MS.
+ *
+ * Reaching the expected inventory is not enough. A rebuild scheduled during
+ * page load (a resize after the panels lay out, for instance) can land just
+ * before or just after the "before" snapshot, so without this wait it is
+ * sometimes counted as the interaction's own rebuild.
+ */
+async function waitForSceneQuiet(page) {
+  const quiet = await page.evaluate(
+    async ({ quietMs, timeoutMs }) => {
+      const count = () =>
+        globalThis.__coxeterSceneStats?.graphUpdateCount ?? undefined;
+      if (count() === undefined) return true;
+      const started = performance.now();
+      let last = count();
+      let lastChange = performance.now();
+      while (performance.now() - started < timeoutMs) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        const current = count();
+        if (current !== last) {
+          last = current;
+          lastChange = performance.now();
+        } else if (performance.now() - lastChange >= quietMs) {
+          return true;
+        }
+      }
+      return false;
+    },
+    { quietMs: SCENE_QUIET_MS, timeoutMs: SCENE_QUIET_TIMEOUT_MS },
+  );
+  if (!quiet) {
+    throw new Error(
+      `scene kept rebuilding for ${SCENE_QUIET_TIMEOUT_MS} ms after setup`,
+    );
+  }
+}
+
 async function runInteraction(page, definition) {
   try {
     await definition.setup();
+    await waitForSceneQuiet(page);
     const before = await snapshotScene(page);
     const traceToken = await startLongTaskTrace(page);
     const startedAt = performance.now();
@@ -598,6 +653,57 @@ function metricsFromSnapshot(snapshot, metadata) {
 
 function round(value) {
   return Number(Number(value ?? 0).toFixed(3));
+}
+
+// Timing fields that vary from run to run. Counts and semantic fields must
+// agree between runs and are taken from the first.
+const SAMPLED_TIMING_FIELDS = [
+  "elapsedMs",
+  "lastGraphUpdateMs",
+  "workerGenerationMs",
+  "pickingBuildMs",
+  "pickingQueryMs",
+  "longTaskTotalMs",
+  "longTaskMaxMs",
+  "frameDeltaMedianMs",
+  "frameDeltaP95Ms",
+  "frameDeltaMaxMs",
+];
+// The fields that set machine budgets also keep their per-run values, so the
+// spread behind a stored median stays visible.
+const RECORDED_SAMPLE_FIELDS = ["elapsedMs", "lastGraphUpdateMs"];
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/** Combine runs of one suite: the median of each timing field per entry. */
+function medianEntries(runs) {
+  if (runs.length === 1) return runs[0];
+  return runs[0].map((first, index) => {
+    const entries = runs.map((run) => run[index]);
+    if (entries.some((entry) => entry.id !== first.id)) {
+      throw new Error(`timed benchmark runs disagree on entry ${index}`);
+    }
+    if (entries.some((entry) => entry.status !== "measured")) {
+      return entries.find((entry) => entry.status !== "measured");
+    }
+    const combined = { ...first };
+    for (const field of SAMPLED_TIMING_FIELDS) {
+      if (typeof first[field] !== "number") continue;
+      combined[field] = round(median(entries.map((entry) => entry[field])));
+    }
+    combined.timingSamples = Object.fromEntries(
+      RECORDED_SAMPLE_FIELDS.filter(
+        (field) => typeof first[field] === "number",
+      ).map((field) => [field, entries.map((entry) => entry[field])]),
+    );
+    return combined;
+  });
 }
 
 async function modelInteractions(page) {
@@ -787,7 +893,7 @@ async function runResearchExportInteraction(page) {
 
 async function runIdleInteraction(page) {
   await resetDefaultBarX(page);
-  await page.waitForTimeout(150);
+  await waitForSceneQuiet(page);
   const before = await snapshotScene(page);
   await page.waitForTimeout(900);
   const after = await snapshotScene(page);
@@ -1045,22 +1151,46 @@ if (args.suite === "scale") {
   process.exit();
 }
 
-try {
+async function runCoreSuite(suitePage) {
   const cases = [];
   cases.push(
-    await runLoadCase(page, "bar-x-cold", "cold", async () => {
-      await page.goto(BENCHMARK_URL, { waitUntil: "domcontentloaded" });
+    await runLoadCase(suitePage, "bar-x-cold", "cold", async () => {
+      await suitePage.goto(BENCHMARK_URL, { waitUntil: "domcontentloaded" });
     }),
   );
   cases.push(
-    await runLoadCase(page, "bar-x-warm", "warm", async () => {
-      await page.reload({ waitUntil: "domcontentloaded" });
+    await runLoadCase(suitePage, "bar-x-warm", "warm", async () => {
+      await suitePage.reload({ waitUntil: "domcontentloaded" });
     }),
   );
-  const interactions = await runInteractions(page);
+  const interactions = await runInteractions(suitePage);
+  return { cases, interactions };
+}
+
+try {
+  const runs = [await runCoreSuite(page)];
+  // Each further run gets a fresh browser context, so its cold case is cold.
+  for (let sample = 1; sample < args.samples; sample += 1) {
+    const sampleContext = await browser.newContext({ acceptDownloads: true });
+    try {
+      runs.push(await runCoreSuite(await sampleContext.newPage()));
+    } finally {
+      await sampleContext.close();
+    }
+  }
+  // Semantic floors must hold in every run, not just in the median.
+  const featureFailureList = [
+    ...new Set(
+      runs.flatMap((run) => [
+        ...featureFailures(run.cases, "case"),
+        ...featureFailures(run.interactions, "interaction"),
+      ]),
+    ),
+  ];
+  const cases = medianEntries(runs.map((run) => run.cases));
+  const interactions = medianEntries(runs.map((run) => run.interactions));
   const failures = [
-    ...featureFailures(cases, "case"),
-    ...featureFailures(interactions, "interaction"),
+    ...featureFailureList,
     ...budgetFailures(cases, interactions, longTaskBudgets),
   ];
   const result = {
@@ -1076,6 +1206,13 @@ try {
     browser: { name: "chromium", version: browser.version() },
     machineClass: args.machineClass,
     longTaskBudgets,
+    samples: args.samples,
+    ...(args.samples > 1
+      ? {
+          aggregation:
+            "median of the runs for each timing field; per-run values in timingSamples",
+        }
+      : {}),
     buildHash: createHash("sha256")
       .update(readFileSync(resolve(process.cwd(), "dist", "index.html")))
       .digest("hex"),
