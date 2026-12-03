@@ -77,7 +77,13 @@ describe("hat X and bar X scene adapters", () => {
 
   it("keeps every exact cover edge and relation lift in the hat-X scene", () => {
     const scene = buildHatXScene(cover.hatX);
-    expect(scene.nodes).toHaveLength(10);
+    // Ten vertices, plus one drawing-only "×10" badge on the fanned lifts.
+    expect(scene.nodes.filter((node) => !node.drawingOnly)).toHaveLength(10);
+    expect(
+      scene.nodes
+        .filter((node) => node.drawingOnly)
+        .map((node) => node.compactLabel),
+    ).toEqual(["×10"]);
     expect(scene.edges).toHaveLength(20);
     expect(scene.cells).toHaveLength(10);
     expect(new Set(scene.edges.map((edge) => edge.id))).toEqual(

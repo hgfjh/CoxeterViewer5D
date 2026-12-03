@@ -369,6 +369,21 @@ The common boundary of the two bigons over a generator orbit is shown as paired
 rails or an outlined ribbon. The cells are not replaced
 with a triangle merely to satisfy a mesh API.
 
+What tells `\hat X` from `\bar X` is multiplicity: the quotient is 2-to-1 on
+edges and bigons and `2m`-to-1 on relation cells. On small covers (at most 12
+bar X edges, such as I2(5)) the drawing shows it:
+
+- each bigon pair is drawn as two arrowed curves, `x -> x s` and `x s -> x`;
+- the relation lifts that share one attaching cycle are fanned apart, like
+  pages bound along their common boundary: each is a disk bent through its
+  own point on the polygon's normal, and a `×n` badge gives the group's size.
+  The camera opens about 15 degrees above the polygon's plane so the pages
+  are visible.
+
+Crowded covers keep one rail per bigon pair (split at the selected vertex;
+**Show bigons as two edges** splits all of them) and draw each group of
+coincident lifts once, with a caveat giving the count.
+
 ## Drawing bar X
 
 The default `\bar X` view is rail-first:

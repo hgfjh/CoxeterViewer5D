@@ -767,7 +767,7 @@ export function App() {
                 selectedCellId,
                 showRelationCells: showCells,
                 cellEmphasis: fillAllCells ? "all" : "focus",
-                mergeBigons: !bigonsAsTwoEdges,
+                mergeBigons: bigonsAsTwoEdges ? false : undefined,
               }),
             )
           : emptyScene(coverMessage),
@@ -2106,6 +2106,32 @@ export function App() {
         ),
       );
     }
+    // A fanned stack of relation lifts (small hat X covers) is invisible
+    // face-on or from high above, so look at it from about 15 degrees above
+    // its plane.
+    const badge = scene.nodes.find((node) =>
+      node.id.startsWith("hat-lifts:"),
+    )?.position;
+    if (model === "hat-x" && badge) {
+      const n = badge.map((value, axis) => value - target[axis]);
+      const length = Math.hypot(...n) || 1;
+      const normal = n.map((value) => value / length);
+      // An in-plane direction: project the reference axis least aligned
+      // with the normal (-y, the usual viewing side, unless the polygon
+      // faces it, then +z).
+      const reference = Math.abs(normal[1]) < 0.7 ? [0, -1, 0] : [0, 0, 1];
+      const dot = reference.reduce(
+        (sum, value, axis) => sum + value * normal[axis],
+        0,
+      );
+      const along = reference.map((value, axis) => value - dot * normal[axis]);
+      const alongLength = Math.hypot(...along) || 1;
+      const offset = along.map(
+        (value, axis) =>
+          (value / alongLength) * radius * 2.4 + normal[axis] * radius * 0.65,
+      ) as [number, number, number];
+      return { target, offset };
+    }
     return { target, offset: [0, -radius * 2.25, radius * 1.3] };
   }, [model, scene.cells, scene.nodes]);
   // Stable handlers keep the memoized research panel from re-rendering on
@@ -2533,7 +2559,7 @@ export function App() {
             <Toggle
               checked={bigonsAsTwoEdges}
               label="Show bigons as two edges"
-              title="Each generator bigon is the pair of lifts x to xs and xs to x; by default the pair is drawn as one rail"
+              title="Each generator bigon is the pair of lifts x to xs and xs to x; small covers always draw both, crowded covers draw the pair as one rail unless this is on"
               onChange={setBigonsAsTwoEdges}
             />
           ) : null}

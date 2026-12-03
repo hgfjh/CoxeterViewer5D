@@ -30,7 +30,11 @@ The **View** panel switches among five models:
   `A3` is the permutohedron), and word-length shells otherwise. Examples with
   hyperbolic data open at radius 3.
 - **hat X cover** shows the lifted standard presentation complex reconstructed
-  from the active finite action.
+  from the active finite action. On small covers both directed lifts of each
+  generator edge are drawn, with arrows, and the lifts of one relation cell
+  are fanned apart with a `×n` badge, so the counts that compression divides
+  out are visible. Crowded covers draw one rail per lift pair and each group
+  of coincident lifts once.
 - **bar X compression** shows the compressed even-sided complex, walls,
   cooriented edges, and lawful cells.
 - **Defining graph Gamma** shows generators and all finite relation edges,

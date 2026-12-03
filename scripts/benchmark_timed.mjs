@@ -28,10 +28,11 @@ const MODEL_SCENARIOS = [
     label: "hat X cover",
     expected: {
       inventory: { vertices: 10, edges: 20, cells: 10 },
-      // The exact directed lifts are paired into ten geometric rails, and the
-      // ten generator bigons are drawn as those rails rather than filled
-      // disks, so only the relation decagon is filled.
-      rendered: { nodes: 10, edges: 10, cells: 1 },
+      // A small cover: the twenty directed lifts are drawn as two curves per
+      // bigon (ten rail segments), the generator bigons are not filled, and
+      // the ten lifts of the relation decagon are fanned apart (ten cells)
+      // under one drawing-only "x10" badge node.
+      rendered: { nodes: 11, edges: 10, cells: 10 },
     },
   },
   {
