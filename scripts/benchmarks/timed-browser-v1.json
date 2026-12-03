@@ -107,6 +107,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 1,
+      "graphUpdateDelta": 2,
       "jsHeapUsedBytes": 11900000,
       "model": "Davis complex",
       "semanticVertices": 10,
@@ -151,6 +152,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 2,
+      "graphUpdateDelta": 1,
       "jsHeapUsedBytes": 11900000,
       "model": "hat X cover",
       "semanticVertices": 10,
@@ -195,6 +197,7 @@
         "maxMs": 62
       },
       "renderCountDelta": 1,
+      "graphUpdateDelta": 1,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -239,6 +242,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 1,
+      "graphUpdateDelta": 1,
       "jsHeapUsedBytes": 11900000,
       "model": "Defining graph Gamma",
       "semanticVertices": 2,
@@ -283,6 +287,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 2,
+      "graphUpdateDelta": 2,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -327,6 +332,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 2,
+      "graphUpdateDelta": 1,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -370,6 +376,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 5,
+      "graphUpdateDelta": 5,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -413,6 +420,7 @@
         "maxMs": 171
       },
       "renderCountDelta": 2,
+      "graphUpdateDelta": 1,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -456,6 +464,7 @@
         "maxMs": 61
       },
       "renderCountDelta": 3,
+      "graphUpdateDelta": 1,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -499,6 +508,7 @@
         "maxMs": 0
       },
       "renderCountDelta": 0,
+      "graphUpdateDelta": 0,
       "jsHeapUsedBytes": 11900000,
       "model": "bar X compression",
       "semanticVertices": 10,
@@ -519,7 +529,7 @@
       "drawCalls": 42,
       "triangles": 3662,
       "workerGenerationMs": 3.8,
-      "lastGraphUpdateMs": 3,
+      "lastGraphUpdateMs": 0,
       "longTaskCount": 0,
       "longTaskTotalMs": 0,
       "longTaskMaxMs": 0,
@@ -536,6 +546,7 @@
       },
       "elapsedMs": 900,
       "renderCountDelta": 0,
+      "graphUpdateDelta": 0,
       "longTasks": {
         "count": 0,
         "totalMs": 0,
@@ -561,7 +572,7 @@
       "drawCalls": 42,
       "triangles": 3662,
       "workerGenerationMs": 3.8,
-      "lastGraphUpdateMs": 3.3,
+      "lastGraphUpdateMs": 0,
       "longTaskCount": 0,
       "longTaskTotalMs": 0,
       "longTaskMaxMs": 0,

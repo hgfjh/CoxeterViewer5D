@@ -208,7 +208,7 @@
       {
         "id": "research-export",
         "elapsedMs": 104.807,
-        "lastGraphUpdateMs": 3,
+        "lastGraphUpdateMs": 0,
         "renderCountDelta": 0,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -226,7 +226,7 @@
       {
         "id": "idle-render-count",
         "elapsedMs": 900,
-        "lastGraphUpdateMs": 3.3,
+        "lastGraphUpdateMs": 0,
         "renderCountDelta": 0,
         "semanticVertices": 10,
         "semanticEdges": 10,

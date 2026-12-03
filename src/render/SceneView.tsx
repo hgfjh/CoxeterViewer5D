@@ -267,6 +267,12 @@ export interface SceneRenderStats {
   frame: number;
   frameSamples: SceneFrameSample[];
   lastGraphUpdateMs: number;
+  /**
+   * Graph updates that rebuilt part of the scene. Updates with unchanged
+   * keys return early and are not counted, so benchmarks can tell whether an
+   * interaction rebuilt anything before reading lastGraphUpdateMs.
+   */
+  graphUpdateCount: number;
   localCellRenderMode: LocalCellRenderMode;
   occlusionMode: OcclusionMode;
   renderReason: string;
@@ -1082,6 +1088,7 @@ class SceneRuntime {
       graphEdges: update.edges.length,
       graphCells: update.cells.length,
       lastGraphUpdateMs: performance.now() - updateStartedAt,
+      graphUpdateCount: this.stats.graphUpdateCount + 1,
       localCellRenderMode: update.localCellRenderMode,
       occlusionMode: update.occlusionMode,
       workerGenerationMs: update.workerGenerationMs,
@@ -3920,6 +3927,7 @@ function emptySceneStats(runtimeId = "unmounted"): SceneRenderStats {
     omittedTransparentFills: 0,
     picking: emptySpatialPickStats(),
     lastGraphUpdateMs: 0,
+    graphUpdateCount: 0,
     localCellRenderMode: "in-graph",
     occlusionMode: "hide-far",
     performanceTrace: {
