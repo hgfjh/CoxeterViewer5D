@@ -63,13 +63,19 @@ describe("cover-scene label policy", () => {
     // The bar-X decagon has 10 edges, under SMALL_SCENE_EDGE_LIMIT.
     const scene = buildBarXScene(decagon.barX);
     expect(scene.edges.every((edge) => edge.alwaysLabel)).toBe(true);
-    // hat X of the decagon: 20 lifted edges drawn as 10 merged rails.
+    // hat X of the decagon: a small cover, so the 20 lifted edges are drawn
+    // as two curves per bigon, with arrows.
     const hat = buildHatXScene(decagon.hatX);
     expect(hat.edges.every((edge) => edge.alwaysLabel)).toBe(true);
-    // Its ten relation lifts share one vertex cycle and are drawn once.
-    expect(hat.cells.filter((cell) => !cell.coincidentWithCellId)).toHaveLength(
-      1,
-    );
+    expect(hat.edges.some((edge) => edge.hideArrow)).toBe(false);
+    expect(new Set(hat.edges.map((edge) => edge.visualOffset)).size).toBe(2);
+    // Its ten relation lifts share one vertex cycle; all ten are drawn,
+    // fanned apart through distinct interior points.
+    expect(hat.cells.some((cell) => cell.coincidentWithCellId)).toBe(false);
+    expect(
+      new Set(hat.cells.map((cell) => cell.drawingInteriorPoint?.join(",")))
+        .size,
+    ).toBe(10);
     expect(hat.cells.some((cell) => cell.outlineOnly)).toBe(false);
   });
 

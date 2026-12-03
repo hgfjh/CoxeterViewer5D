@@ -86,8 +86,9 @@ export interface HatXSceneOptions {
   /**
    * Draw each generator bigon (the lifted edges x -> x s and x s -> x) as one
    * rail. The scene still carries both edge ids; only their drawing lane
-   * changes. Default true. The pair is split into two rails at the selected
-   * vertex, so the doubled edge is visible where the reader is looking.
+   * changes. Default: merged on crowded covers, split on small ones (at most
+   * SMALL_SCENE_EDGE_LIMIT rails), where the doubled edges are what tells
+   * hat X from bar X. Merged pairs are still split at the selected vertex.
    */
   mergeBigons?: boolean;
   /** Default "focus"; see CellEmphasis. */
@@ -195,7 +196,10 @@ export function buildHatXScene(
       generator: edge.generator,
     })),
   );
-  const mergeBigons = options.mergeBigons ?? true;
+  // One rail per bigon pair, i.e. per bar X edge.
+  const smallScene =
+    hatX.directedLiftEdges.length / 2 <= SMALL_SCENE_EDGE_LIMIT;
+  const mergeBigons = options.mergeBigons ?? !smallScene;
   const selectedVertexId = options.selectedVertexId;
   const selectedCell = hatX.liftedRelationCells.find(
     (cell) => cell.id === options.selectedCellId,
@@ -203,10 +207,6 @@ export function buildHatXScene(
   const selectedCellEdgeIds = new Set(
     selectedCell?.boundaryOccurrences.map((occurrence) => occurrence.edgeId),
   );
-  // Merged bigons draw two lifted edges as one rail, so count rails.
-  const smallScene =
-    hatX.directedLiftEdges.length / (mergeBigons ? 2 : 1) <=
-    SMALL_SCENE_EDGE_LIMIT;
   // The inverse lift of x -> x s is x s -> x with the same generator.
   const liftByEndpoints = new Map(
     hatX.directedLiftEdges.map((edge) => [
@@ -273,6 +273,67 @@ export function buildHatXScene(
       representativeBySupport.set(key, cell.id);
     }
   }
+  // On small covers the lifts that share an attaching cycle are fanned
+  // apart like pages bound along their common boundary, so the 2m-to-1
+  // identification hat X -> bar X can be seen. Crowded covers draw each
+  // group once instead.
+  const fan = new Map<
+    string,
+    { interior: [number, number, number]; badge?: SceneNode }
+  >();
+  if (smallScene) {
+    const groups = new Map<string, string[]>();
+    for (const cell of hatX.liftedRelationCells) {
+      const key = supportKey(cell);
+      groups.set(key, [...(groups.get(key) ?? []), cell.id]);
+    }
+    const cellById = new Map(
+      hatX.liftedRelationCells.map((cell) => [cell.id, cell]),
+    );
+    for (const [key, ids] of groups) {
+      if (ids.length < 2) continue;
+      const boundary = cellById
+        .get(ids[0])!
+        .boundaryOccurrences.map(
+          (occurrence) => positions.get(occurrence.sourceVertexId)!,
+        )
+        .filter(Boolean);
+      if (boundary.length < 3) continue;
+      const { centre, normal, radius } = polygonFrame(boundary);
+      const spread = 1.1 * radius;
+      const step = spread / (ids.length - 1);
+      ids.forEach((id, index) => {
+        const height = (index - (ids.length - 1) / 2) * step;
+        fan.set(id, {
+          interior: [
+            centre[0] + normal[0] * height,
+            centre[1] + normal[1] * height,
+            centre[2] + normal[2] * height,
+          ],
+        });
+      });
+      const top = spread / 2 + 0.18 * radius;
+      fan.set(`badge:${key}`, {
+        interior: centre,
+        badge: {
+          id: `hat-lifts:${key}`,
+          label: `${ids.length} lifts of one bar X cell`,
+          compactLabel: `×${ids.length}`,
+          length: 0,
+          position: [
+            centre[0] + normal[0] * top,
+            centre[1] + normal[1] * top,
+            centre[2] + normal[2] * top,
+          ],
+          drawingOnly: true,
+          alwaysLabel: true,
+          labelTone: "accent",
+          labelPriority: 60_000,
+          nodeScale: 0.2,
+        },
+      });
+    }
+  }
   const crowded =
     (options.cellEmphasis ?? "focus") === "focus" &&
     representativeBySupport.size > CROWDED_CELL_THRESHOLD;
@@ -299,14 +360,21 @@ export function buildHatXScene(
                 ? "incident"
                 : "context",
             outlineOnly: crowded && !interesting ? true : undefined,
+            drawingInteriorPoint: fan.get(cell.id)?.interior,
             coincidentWithCellId:
-              representative !== cell.id ? representative : undefined,
+              representative !== cell.id && !fan.has(cell.id)
+                ? representative
+                : undefined,
           };
         })
       : [];
   const coincidentCount = cells.filter(
     (cell) => cell.coincidentWithCellId,
   ).length;
+  const fannedCount = cells.filter((cell) => fan.has(cell.id)).length;
+  for (const entry of fan.values()) {
+    if (entry.badge) nodes.push(entry.badge);
+  }
 
   return {
     nodes,
@@ -326,6 +394,11 @@ export function buildHatXScene(
       mergeBigons
         ? "Each generator bigon (lifted edges x -> x s and x s -> x) is drawn as one rail; both lifted edges remain in the scene, and the rails split at the selected vertex. The degenerate bigon disks are not filled."
         : "Each paired rail boundary is shared by two lifted generator bigons; no triangular proxy is drawn.",
+      ...(fannedCount > 0
+        ? [
+            `${fannedCount} relation lifts share their attaching cycle with other lifts; each group is fanned apart like pages bound along the common boundary, with its size marked (×n). The bend is a drawing; bar X identifies each group to one cell.`,
+          ]
+        : []),
       ...(coincidentCount > 0
         ? [
             `${coincidentCount} relation lifts run through the same vertices as another lift and would be drawn on top of it; each such group is drawn once. Every lift is still a separate 2-cell of hat X.`,
@@ -1689,4 +1762,43 @@ function emphasizeRelationBoundaryLayout(
       u[2] * cosine + v[2] * sine,
     ]);
   });
+}
+
+/**
+ * Centroid, unit normal (Newell's method) and radius of a closed polygon in
+ * 3D. A degenerate polygon gets the z axis as its normal.
+ */
+function polygonFrame(
+  points: ReadonlyArray<readonly [number, number, number]>,
+) {
+  const centre: [number, number, number] = [0, 0, 0];
+  for (const point of points) {
+    centre[0] += point[0] / points.length;
+    centre[1] += point[1] / points.length;
+    centre[2] += point[2] / points.length;
+  }
+  const normal: [number, number, number] = [0, 0, 0];
+  points.forEach((a, index) => {
+    const b = points[(index + 1) % points.length];
+    normal[0] += (a[1] - b[1]) * (a[2] + b[2]);
+    normal[1] += (a[2] - b[2]) * (a[0] + b[0]);
+    normal[2] += (a[0] - b[0]) * (a[1] + b[1]);
+  });
+  const length = Math.hypot(...normal);
+  const unit: [number, number, number] =
+    length > 1e-9
+      ? [normal[0] / length, normal[1] / length, normal[2] / length]
+      : [0, 0, 1];
+  let radius = 0;
+  for (const point of points) {
+    radius = Math.max(
+      radius,
+      Math.hypot(
+        point[0] - centre[0],
+        point[1] - centre[1],
+        point[2] - centre[2],
+      ),
+    );
+  }
+  return { centre, normal: unit, radius: radius || 1 };
 }

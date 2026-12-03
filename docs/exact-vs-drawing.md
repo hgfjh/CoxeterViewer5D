@@ -68,6 +68,8 @@ The following never change the mathematical complex:
 - force-relaxed node positions;
 - parallel offsets used to separate the two directed edges shared by a pair of
   lifted bigons;
+- the fan that separates `hat X` relation lifts sharing one attaching cycle,
+  and its `×n` badge;
 - straight wall arcs between edge midpoints;
 - lifted, glass, or outline-only relation surfaces;
 - ghost context and visibility filters;
