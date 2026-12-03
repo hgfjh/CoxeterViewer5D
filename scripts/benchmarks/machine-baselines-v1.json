@@ -5,12 +5,12 @@
   "timedBaselinePath": "scripts/benchmarks/timed-browser-v1.json",
   "summary": {
     "sourceReport": "timed-browser-benchmark",
-    "sourceCreatedAt": "2026-12-03T00:08:31.841Z",
+    "sourceCreatedAt": "2026-12-03T06:49:11.469Z",
     "cases": [
       {
         "id": "bar-x-cold",
-        "elapsedMs": 628.483,
-        "lastGraphUpdateMs": 28.7,
+        "elapsedMs": 561.961,
+        "lastGraphUpdateMs": 29.9,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -26,8 +26,8 @@
       },
       {
         "id": "bar-x-warm",
-        "elapsedMs": 399.409,
-        "lastGraphUpdateMs": 9.8,
+        "elapsedMs": 353.325,
+        "lastGraphUpdateMs": 8.8,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -45,8 +45,8 @@
     "interactions": [
       {
         "id": "model-switch-davis",
-        "elapsedMs": 142.17,
-        "lastGraphUpdateMs": 5.3,
+        "elapsedMs": 119.473,
+        "lastGraphUpdateMs": 5.6,
         "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -63,9 +63,9 @@
       },
       {
         "id": "model-switch-hat-x",
-        "elapsedMs": 93.727,
-        "lastGraphUpdateMs": 4.9,
-        "renderCountDelta": 2,
+        "elapsedMs": 78.744,
+        "lastGraphUpdateMs": 5.2,
+        "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 20,
         "semanticCells": 10,
@@ -81,8 +81,8 @@
       },
       {
         "id": "model-switch-bar-x",
-        "elapsedMs": 93.102,
-        "lastGraphUpdateMs": 2.9,
+        "elapsedMs": 93.463,
+        "lastGraphUpdateMs": 3,
         "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
@@ -99,8 +99,8 @@
       },
       {
         "id": "model-switch-gamma",
-        "elapsedMs": 87.969,
-        "lastGraphUpdateMs": 2.6,
+        "elapsedMs": 65.644,
+        "lastGraphUpdateMs": 2.8,
         "renderCountDelta": 1,
         "semanticVertices": 2,
         "semanticEdges": 1,
@@ -117,9 +117,9 @@
       },
       {
         "id": "selected-wall-flip",
-        "elapsedMs": 103.096,
+        "elapsedMs": 68.918,
         "lastGraphUpdateMs": 2.1,
-        "renderCountDelta": 2,
+        "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -135,9 +135,9 @@
       },
       {
         "id": "wall-search-worker",
-        "elapsedMs": 115.573,
-        "lastGraphUpdateMs": 1.4,
-        "renderCountDelta": 2,
+        "elapsedMs": 85.44,
+        "lastGraphUpdateMs": 1.5,
+        "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -153,9 +153,9 @@
       },
       {
         "id": "labels-roundtrip",
-        "elapsedMs": 240.525,
+        "elapsedMs": 215.396,
         "lastGraphUpdateMs": 1.3,
-        "renderCountDelta": 5,
+        "renderCountDelta": 4,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -171,9 +171,9 @@
       },
       {
         "id": "screenshot-export",
-        "elapsedMs": 413.492,
-        "lastGraphUpdateMs": 3.1,
-        "renderCountDelta": 2,
+        "elapsedMs": 257.545,
+        "lastGraphUpdateMs": 0,
+        "renderCountDelta": 1,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -189,9 +189,9 @@
       },
       {
         "id": "viewer-only-roundtrip",
-        "elapsedMs": 207.229,
-        "lastGraphUpdateMs": 3.3,
-        "renderCountDelta": 3,
+        "elapsedMs": 165.279,
+        "lastGraphUpdateMs": 0,
+        "renderCountDelta": 2,
         "semanticVertices": 10,
         "semanticEdges": 10,
         "semanticCells": 1,
@@ -207,7 +207,7 @@
       },
       {
         "id": "research-export",
-        "elapsedMs": 104.807,
+        "elapsedMs": 99.683,
         "lastGraphUpdateMs": 0,
         "renderCountDelta": 0,
         "semanticVertices": 10,
@@ -251,8 +251,8 @@
         "cases": [
           {
             "id": "bar-x-cold",
-            "maxElapsedMs": 1100,
-            "maxGraphUpdateMs": 72,
+            "maxElapsedMs": 1000,
+            "maxGraphUpdateMs": 75,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
@@ -272,7 +272,7 @@
           {
             "id": "bar-x-warm",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 25,
+            "maxGraphUpdateMs": 22,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
@@ -294,7 +294,7 @@
           {
             "id": "model-switch-davis",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 13,
+            "maxGraphUpdateMs": 14,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -312,7 +312,7 @@
           {
             "id": "model-switch-hat-x",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 12,
+            "maxGraphUpdateMs": 13,
             "featureFloors": {
               "semanticVertices": 1,
               "semanticEdges": 1,
@@ -512,7 +512,7 @@
           {
             "id": "bar-x-cold",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 29,
+            "maxGraphUpdateMs": 30,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
@@ -532,7 +532,7 @@
           {
             "id": "bar-x-warm",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 10,
+            "maxGraphUpdateMs": 9,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,
@@ -772,7 +772,7 @@
           {
             "id": "bar-x-cold",
             "maxElapsedMs": 1000,
-            "maxGraphUpdateMs": 23,
+            "maxGraphUpdateMs": 24,
             "featureFloors": {
               "semanticVertices": 10,
               "semanticEdges": 10,

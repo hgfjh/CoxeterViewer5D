@@ -53,7 +53,7 @@
     "bench:catalogue:write": "node scripts/benchmark_catalogue.mjs --write scripts/benchmarks/catalogue-static-v1.json",
     "bench:catalogue:check": "node scripts/benchmark_catalogue.mjs --check scripts/benchmarks/catalogue-static-v1.json",
     "bench:timed": "node scripts/benchmark_timed.mjs",
-    "bench:timed:write": "node scripts/benchmark_timed.mjs --write scripts/benchmarks/timed-browser-v1.json",
+    "bench:timed:write": "node scripts/benchmark_timed.mjs --write scripts/benchmarks/timed-browser-v1.json && prettier --write scripts/benchmarks/timed-browser-v1.json",
     "bench:timed:check": "node scripts/benchmark_timed.mjs --check scripts/benchmarks/timed-browser-v1.json",
     "bench:timed:machine": "node scripts/benchmark_machine.mjs",
     "bench:timed:machine:write": "node scripts/benchmark_machine.mjs --write scripts/benchmarks/machine-baselines-v1.json",

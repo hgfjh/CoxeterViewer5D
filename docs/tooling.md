@@ -256,10 +256,21 @@ Each interaction starts from a page reload. Its graph-update time is the
 duration of the last scene rebuild the interaction caused, read from
 `lastGraphUpdateMs`. The viewer also reports `graphUpdateCount`, and the
 benchmark records how many rebuilds an interaction caused as
-`graphUpdateDelta`. When that is 0 (the research export, staying idle), the
-graph-update time is recorded as 0. Otherwise the reading would be the first
-scene build after the reload, which is cold and varies between about 3 and
-10 ms from run to run.
+`graphUpdateDelta`. After setup, and before the action starts, the benchmark
+waits until the scene has not rebuilt for 400 ms. A rebuild scheduled during
+page load can land late, and without the wait it was sometimes counted as the
+interaction's own. When an interaction causes no rebuild (the screenshot and
+research exports, viewer-only mode, staying idle), its graph-update time is
+recorded as 0. Otherwise the reading would be the first scene build after the
+reload, which is cold and varies between about 3 and 10 ms from run to run.
+
+Every machine budget is scaled from the stored baseline, so
+`bench:timed:write` runs the suite five times, each in a fresh browser
+context, and stores the median of each timing field. The per-run
+`elapsedMs` and `lastGraphUpdateMs` values are kept in `timingSamples`, so
+the spread behind each median is visible in the file. Semantic floors must
+hold in every run. `--samples N` changes the count. `bench:timed:check` and
+the CI hard gate run once.
 
 CI runs the timed hard gate as its own fresh step. `validate:research-grade`
 does not repeat browser timing after the CPU-heavy exact-tool checks; doing so
