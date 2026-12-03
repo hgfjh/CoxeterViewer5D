@@ -92,6 +92,12 @@ export interface CoversWallsPanelProps {
   onSelectWall: (wallId: string) => void;
   onSelectVertex: (vertexId: string) => void;
   onRelationFamilyChange: (familyId: BarXRelationFamilyId) => void;
+  /** True for covers of H^3 reflection groups, where bar X is a spine of M. */
+  spineAvailable?: boolean;
+  spineLayout?: boolean;
+  onSpineLayoutChange?: (on: boolean) => void;
+  showSpineChambers?: boolean;
+  onShowSpineChambersChange?: (on: boolean) => void;
   onLinkLensChange: (lens: "none" | "ascending" | "descending") => void;
   onFlipWall: () => void;
   onOptimize: () => void;
@@ -153,6 +159,11 @@ export const CoversWallsPanel = memo(function CoversWallsPanel({
   onSelectWall,
   onSelectVertex,
   onRelationFamilyChange,
+  spineAvailable = false,
+  spineLayout = false,
+  onSpineLayoutChange,
+  showSpineChambers = true,
+  onShowSpineChambersChange,
   onLinkLensChange,
   onFlipWall,
   onOptimize,
@@ -959,6 +970,33 @@ export const CoversWallsPanel = memo(function CoversWallsPanel({
               Use it to read walls.
             </p>
           )}
+          {spineAvailable ? (
+            <>
+              <Toggle
+                checked={spineLayout}
+                label="Geometric layout (spine of M)"
+                title="Places each vertex at the centre of its chamber in the Klein model, as in Davis > Glued cells, so bar X is drawn as the dual spine of the manifold"
+                onChange={(on) => onSpineLayoutChange?.(on)}
+              />
+              {spineLayout ? (
+                <>
+                  <Toggle
+                    checked={showSpineChambers}
+                    label="Show the chambers"
+                    title="A faint wireframe of the chambers of the unit cell D behind the spine"
+                    onChange={(on) => onShowSpineChambersChange?.(on)}
+                  />
+                  <p className="field-help" aria-live="polite">
+                    Vertices are chamber centres, edges cross faces at their
+                    centres, and each relation polygon is flat, pierced by a
+                    chamber edge. Edges leaving the unit cell end on tagged
+                    faces (a, a′) that are glued. With walls shown, the selected
+                    wall is drawn as the faces it crosses.
+                  </p>
+                </>
+              ) : null}
+            </>
+          ) : null}
         </section>
       ) : null}
 

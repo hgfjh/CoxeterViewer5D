@@ -406,6 +406,15 @@ folds use drawing-only interior points, but every disk still meets the same
 exact boundary rails. **Compact gluing** removes the folds for wall and gluing
 inspection.
 
+For covers of `H^3` reflection groups, **Geometric layout (spine of M)**
+re-draws the finished Compact gluing scene (`src/app/barXSpineScene.ts`). It
+moves the exact vertices to chamber centres, splits each edge that leaves the
+unit cell into two half-edges (the exact edge keeps its id on one half; the
+other is a drawing copy with the same direction and style), re-routes each
+relation cell through its lift in the unit cell, and replaces the wall arcs
+with the selected wall's faces. Ids, directions and roles are unchanged, so
+selection, wall flips and the link lens need no special case.
+
 ## Drawing Walls
 
 A wall arc joins the midpoint anchors of opposite boundary edges. The renderer

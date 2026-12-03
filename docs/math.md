@@ -697,6 +697,35 @@ the basepoint chamber at the centre. For the ideal cube, `M` has
 left on the boundary of `D`, and the view tags these. The chambers' positions
 are exact. Which fundamental domain is drawn is a choice.
 
+### bar X as a spine of M
+
+The duality can be drawn in `M` itself. `bar X` sits inside `M` as its dual
+2-skeleton. For the ideal cube every chamber vertex is ideal, so `M` deformation
+retracts onto `bar X`: it is a spine. For a compact chamber such as
+C(4,4;2,2;3,3), `M` minus the chamber vertices does. The **Geometric layout (spine of M)**
+option of `bar X` draws it that way, on the same unit cell `D` as Glued cells:
+
+- each vertex `p` is the centre of its chamber `p P` in the Klein model;
+- each edge is the geodesic between two chamber centres. The two centres are
+  mirror images in their common face, so the geodesic meets that face
+  perpendicularly, at the face's centre. An edge that leaves `D` is drawn as
+  two half-edges, one from each end to the centre of its boundary face; the
+  two faces carry the same tag (`a`, `a′`) and are glued by `H`;
+- each relation `2m`-gon is the polygon through the `2m` chamber centres around
+  an edge of `M`. They form one orbit of the dihedral group `<s_i, s_j>`
+  fixing that edge, so they lie in the hyperbolic plane through them
+  perpendicular to the edge, and the Klein model draws it flat. The edge pierces
+  the polygon at its centre;
+- a wall of `bar X` crosses the faces dual to its edges. Each such face lies in
+  a reflection plane, so the wall is a totally geodesic surface in `M`, a union
+  of faces. For the ideal cube there are 6 walls of 12 faces each: the two
+  faces opposite each other around an edge of `M` meet at angle `π`, so they
+  lie in one plane.
+
+Everything in this layout is exact up to floating point except the choice of
+`D`. Polygons through the boundary of `D` reach into neighbouring copies of
+`D`.
+
 ### Cusp cross-sections
 
 Let `v` be an ideal vertex of `P` on facets `T = {a, b, c}`. A small horosphere

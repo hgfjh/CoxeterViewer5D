@@ -247,6 +247,13 @@ drawn. Each family is one finite edge of Gamma.
   `24/(2 × 3) = 4` hexagons for each finite pair.
 - **Compact gluing** removes the interior spread. Walls are read in this view;
   the wall controls appear only when it is selected.
+- **Geometric layout (spine of M)**, for covers of `H^3` reflection groups
+  (ideal 3-cube, C(4,4;2,2;3,3)), draws Compact gluing as the spine of the
+  manifold: vertices at chamber centres in the Klein model, edges through face
+  centres, edges leaving the unit cell as tagged half-edges, and the selected
+  wall as the chamber faces it crosses. Turning it on selects Compact gluing,
+  so walls, flips and lawful cells work as usual. **Show the chambers** adds a
+  faint wireframe of the chambers.
 
 The spread view never repeats a quotient vertex or edge. Drawing-only fold
 points bend the interiors of the disks away from one another; they are not

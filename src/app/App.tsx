@@ -109,6 +109,11 @@ import {
   withSourceSelection,
 } from "./sourceComplexScene";
 import { buildWallScene, wallLabel } from "./wallScene";
+import {
+  applyBarXSpineLayout,
+  barXSpineAvailability,
+  cachedBarXSpineLayout,
+} from "./barXSpineScene";
 import { prewarmCoverLayouts } from "./compressedComplexScene";
 import { COVER_WORKER_MIN_LIFT_EDGES, coverWorkSize } from "./coverAnalysis";
 import { scheduleIdleTask } from "./idle";
@@ -289,6 +294,8 @@ export function App() {
   const [wallSigns, setWallSigns] = useState<Record<string, 1 | -1>>({});
   const [showCells, setShowCells] = useState(true);
   const [showWalls, setShowWalls] = useState(true);
+  const [barSpineLayout, setBarSpineLayout] = useState(false);
+  const [showSpineChambers, setShowSpineChambers] = useState(true);
   const [wallDisplayMode, setWallDisplayMode] = useState<"all" | "selected">(
     "all",
   );
@@ -526,6 +533,24 @@ export function App() {
     [activeBarRelationFamily],
   );
   const spreadBarRelationCells = activeBarRelationFamily !== "shared-complex";
+  const spineAvailable = useMemo(
+    () => barXSpineAvailability(cover).ok,
+    [cover],
+  );
+  // The geometric layout replaces Compact gluing's drawing; the spread
+  // relation-family views keep their own layouts.
+  const spineActive =
+    model === "bar-x" &&
+    barSpineLayout &&
+    spineAvailable &&
+    !spreadBarRelationCells;
+  const spineLayout = useMemo(
+    () =>
+      spineActive && cover
+        ? measure("bar-spine-layout", () => cachedBarXSpineLayout(cover))
+        : undefined,
+    [cover, spineActive],
+  );
   const wallSystem = coverState.wallSystem;
   const activeSelectedWallId = wallSystem?.walls.some(
     (wall) => wall.id === selectedWallId,
@@ -626,6 +651,15 @@ export function App() {
       ),
     );
   }, [gluedBase]);
+  const spineCamera = useMemo(() => {
+    const glued = spineLayout?.glued;
+    if (!glued || glued.unavailableReason) return undefined;
+    return obliqueCamera(
+      [...glued.cubeVertexIdsByChamber.keys()].map(
+        (id) => glued.positions.get(id)!,
+      ),
+    );
+  }, [spineLayout]);
   const geometricSource = model === "projection";
   // Projection needs validated reflection data. Without it the button is
   // disabled instead of drawing a layout inside a ball it does not live in.
@@ -787,13 +821,14 @@ export function App() {
       model !== "bar-x"
         ? undefined
         : cover && wallSystem
-          ? measure("bar-scene", () =>
-              buildWallScene(cover.barX, wallSystem, {
+          ? measure("bar-scene", () => {
+              const wallScene = buildWallScene(cover.barX, wallSystem, {
                 selectedWallId: activeSelectedWallId,
                 selectedCellId,
                 relationFamily: activeBarRelationPair,
                 spreadRelationCells: spreadBarRelationCells,
-                showWalls,
+                // The spine draws walls as faces, not arcs between edges.
+                showWalls: spineLayout ? false : showWalls,
                 focusSelectedWall: wallDisplayMode === "selected",
                 showInducedDirections,
                 colorEdgesByWall,
@@ -812,8 +847,22 @@ export function App() {
                 linkLens,
                 cellEmphasis: fillAllCells ? "all" : "focus",
                 inducedArrows: allInducedArrows ? "all" : "focus",
-              }),
-            )
+              });
+              return spineLayout
+                ? applyBarXSpineLayout(
+                    wallScene,
+                    spineLayout,
+                    cover.barX,
+                    wallSystem,
+                    {
+                      selectedWallId: activeSelectedWallId,
+                      showWalls,
+                      showChambers: showSpineChambers,
+                      colorScheme,
+                    },
+                  )
+                : wallScene;
+            })
           : emptyScene(coverMessage),
     [
       coorientation,
@@ -823,6 +872,9 @@ export function App() {
       activeBarVertexId,
       activeBarRelationPair,
       spreadBarRelationCells,
+      spineLayout,
+      showSpineChambers,
+      colorScheme,
       linkLens,
       model,
       selectedCellId,
@@ -1006,6 +1058,7 @@ export function App() {
     unitCellActive
       ? `${davisView}:${showUnitCellCopies ? 1 : 0}:${showGluedDual ? 1 : 0}`
       : "",
+    spineActive ? `spine:${showSpineChambers ? 1 : 0}` : "",
   ].join(":");
   const appearanceVersion = [
     selectedNodeId ?? "",
@@ -1159,6 +1212,19 @@ export function App() {
       }
     },
     [],
+  );
+
+  // The geometric layout is a layout of the compact complex, so turning it
+  // on leaves a spread relation-family view.
+  const handleSpineLayoutChange = useCallback(
+    (on: boolean) => {
+      if (on && spreadBarRelationCells) {
+        handleBarRelationFamilyChange("shared-complex");
+      }
+      setBarSpineLayout(on);
+      setModel("bar-x");
+    },
+    [handleBarRelationFamilyChange, spreadBarRelationCells],
   );
 
   const handleCoverDiscoveryOptionsChange = useCallback(
@@ -2470,6 +2536,11 @@ export function App() {
           onSelectWall={setSelectedWallId}
           onSelectVertex={handleSelectBarVertex}
           onRelationFamilyChange={handleBarRelationFamilyChange}
+          spineAvailable={spineAvailable}
+          spineLayout={barSpineLayout && !spreadBarRelationCells}
+          onSpineLayoutChange={handleSpineLayoutChange}
+          showSpineChambers={showSpineChambers}
+          onShowSpineChambersChange={setShowSpineChambers}
           onLinkLensChange={setLinkLens}
           onFlipWall={handleFlipWall}
           onOptimize={handleOptimize}
@@ -2644,7 +2715,7 @@ export function App() {
             showNodeLabels={showNodeLabels}
             showEdgeLabels={showEdgeLabels}
             showReferenceBall={
-              (model === "projection" || gluedActive) &&
+              (model === "projection" || gluedActive || spineActive) &&
               Boolean(scene.referenceBallRadius)
             }
             referenceBallRadius={scene.referenceBallRadius}
@@ -2655,16 +2726,20 @@ export function App() {
             cameraFocusTarget={
               (gluedActive
                 ? gluedCamera?.target
-                : unitCellViewActive
-                  ? unitCellBase?.camera?.target
-                  : undefined) ?? coverCamera?.target
+                : spineActive
+                  ? spineCamera?.target
+                  : unitCellViewActive
+                    ? unitCellBase?.camera?.target
+                    : undefined) ?? coverCamera?.target
             }
             cameraFocusOffset={
               (gluedActive
                 ? gluedCamera?.offset
-                : unitCellViewActive
-                  ? unitCellBase?.camera?.offset
-                  : undefined) ?? coverCamera?.offset
+                : spineActive
+                  ? spineCamera?.offset
+                  : unitCellViewActive
+                    ? unitCellBase?.camera?.offset
+                    : undefined) ?? coverCamera?.offset
             }
             cameraPreset="global"
             occlusionMode={focusActive ? "fade-far" : "hide-far"}
