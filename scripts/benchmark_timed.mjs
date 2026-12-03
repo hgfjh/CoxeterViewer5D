@@ -346,6 +346,11 @@ async function snapshotScene(page) {
       triangles: Number(stats.triangles ?? 0),
       workerGenerationMs: Number(stats.workerGenerationMs ?? 0),
       lastGraphUpdateMs: Number(stats.lastGraphUpdateMs ?? 0),
+      // Absent on builds without the counter; then every reading is kept.
+      graphUpdateCount:
+        stats.graphUpdateCount === undefined
+          ? undefined
+          : Number(stats.graphUpdateCount),
       renderCount: Number(stats.renderCount ?? 0),
       longTaskCount: Number(stats.performanceTrace?.longTaskCount ?? 0),
       longTaskTotalMs: Number(stats.performanceTrace?.longTaskTotalMs ?? 0),
@@ -526,6 +531,7 @@ async function runInteraction(page, definition) {
       elapsedMs,
       longTasks,
       renderCountDelta: after.renderCount - before.renderCount,
+      graphUpdateDelta: graphUpdateDelta(before, after),
       jsHeapUsedBytes: await browserHeapBytes(page),
     });
   } catch (error) {
@@ -536,6 +542,21 @@ async function runInteraction(page, definition) {
       reason: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+// Each interaction starts from a page reload, so lastGraphUpdateMs before
+// the action is the first scene build after loading. That build is cold and
+// its time varies by a factor of three between runs. An interaction that
+// rebuilds nothing (export, idle) would report it as its own time, so its
+// graph-update time is recorded as 0 instead.
+function graphUpdateDelta(before, after) {
+  if (
+    before.graphUpdateCount === undefined ||
+    after.graphUpdateCount === undefined
+  ) {
+    return undefined;
+  }
+  return after.graphUpdateCount - before.graphUpdateCount;
 }
 
 function metricsFromSnapshot(snapshot, metadata) {
@@ -561,7 +582,8 @@ function metricsFromSnapshot(snapshot, metadata) {
     drawCalls: snapshot.drawCalls,
     triangles: snapshot.triangles,
     workerGenerationMs: round(snapshot.workerGenerationMs),
-    lastGraphUpdateMs: round(snapshot.lastGraphUpdateMs),
+    lastGraphUpdateMs:
+      metadata.graphUpdateDelta === 0 ? 0 : round(snapshot.lastGraphUpdateMs),
     longTaskCount: metadata.longTasks?.count ?? snapshot.longTaskCount,
     longTaskTotalMs: round(
       metadata.longTasks?.totalMs ?? snapshot.longTaskTotalMs,
@@ -775,6 +797,7 @@ async function runIdleInteraction(page) {
     scenario: { action: "remain idle after scene settles" },
     elapsedMs: 900,
     renderCountDelta: after.renderCount - before.renderCount,
+    graphUpdateDelta: graphUpdateDelta(before, after),
     longTasks: { count: 0, totalMs: 0, maxMs: 0 },
     jsHeapUsedBytes: await browserHeapBytes(page),
   });

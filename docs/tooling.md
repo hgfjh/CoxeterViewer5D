@@ -252,6 +252,15 @@ budgets for `ci-linux-standard`, `local-dev-laptop`, and
 `research-workstation`. CI should hard-gate only the standard class; local
 classes are records for comparison as topology and quotient scenes grow.
 
+Each interaction starts from a page reload. Its graph-update time is the
+duration of the last scene rebuild the interaction caused, read from
+`lastGraphUpdateMs`. The viewer also reports `graphUpdateCount`, and the
+benchmark records how many rebuilds an interaction caused as
+`graphUpdateDelta`. When that is 0 (the research export, staying idle), the
+graph-update time is recorded as 0. Otherwise the reading would be the first
+scene build after the reload, which is cold and varies between about 3 and
+10 ms from run to run.
+
 CI runs the timed hard gate as its own fresh step. `validate:research-grade`
 does not repeat browser timing after the CPU-heavy exact-tool checks; doing so
 measures residual host contention rather than a stable application baseline.
