@@ -25,6 +25,8 @@ test("bar X of the ideal 3-cube cover can be drawn as the spine of M", async ({
   await expect(relationFamily).toHaveValue("shared-complex");
   await expect(page.getByLabel("Select a wall")).toBeVisible();
   await expect(page.getByLabel("Show the chambers")).toBeChecked();
+  // The inspector names the layout.
+  await expect(page.getByText("bar X: spine of M")).toBeVisible();
   if (SHOTS) {
     await page.waitForTimeout(2500);
     await page
@@ -36,12 +38,6 @@ test("bar X of the ideal 3-cube cover can be drawn as the spine of M", async ({
       .getByTestId("scene-canvas")
       .screenshot({ path: `${SHOTS}/spine-02-no-chambers.png` });
     await page.getByLabel("Show the chambers").check();
-    const canvasBox = (await page.getByTestId("scene-canvas").boundingBox())!;
-    await page.mouse.click(canvasBox.x + 245, canvasBox.y + 335);
-    await page.waitForTimeout(1500);
-    await page
-      .getByTestId("scene-canvas")
-      .screenshot({ path: `${SHOTS}/spine-04-selected.png` });
     const box = (await page.getByTestId("scene-canvas").boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();

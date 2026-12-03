@@ -252,8 +252,9 @@ drawn. Each family is one finite edge of Gamma.
   manifold: vertices at chamber centres in the Klein model, edges through face
   centres, edges leaving the unit cell as tagged half-edges, and the selected
   wall as the chamber faces it crosses. Turning it on selects Compact gluing,
-  so walls, flips and lawful cells work as usual. **Show the chambers** adds a
-  faint wireframe of the chambers.
+  so walls, flips and lawful cells work as usual, and selects the central
+  vertex if no vertex is selected. **Show the chambers** adds a faint wireframe
+  of the chambers.
 
 The spread view never repeats a quotient vertex or edge. Drawing-only fold
 points bend the interiors of the disks away from one another; they are not

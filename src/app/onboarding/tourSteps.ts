@@ -17,6 +17,8 @@ export interface TourAction {
   linkLens?: "none" | "ascending" | "descending";
   davisView?: "ball" | "unit-cell" | "glued" | "cusps" | "inside";
   showGluedDual?: boolean;
+  /** bar X geometric layout; steps that open bar X without it turn it off. */
+  barSpine?: boolean;
   /** Selector of a closed <details> element to open after the step renders. */
   openDetails?: string;
 }
@@ -171,17 +173,28 @@ export const tourSteps: readonly AppTourStep[] = [
     id: "dual",
     title: "bar X is the dual picture",
     target: '[data-testid="scene-canvas"]',
-    action: { davisView: "glued", showGluedDual: true },
+    action: { model: "davis", davisView: "glued", showGluedDual: true },
     body: [
       "Now bar X is overlaid: a vertex at the centre of each cube, an edge through each face, and a hexagon around each edge of a cube. A cube edge is surrounded by six cubes, which is the hexagon's six sides.",
       "The ideal vertices have no cell in bar X: their links are Euclidean triangles, not spherical, so they are the cusps of the manifold.",
     ],
   },
   {
+    id: "spine",
+    title: "bar X inside the manifold",
+    target: '[data-testid="scene-canvas"]',
+    action: { model: "bar-x", barSpine: true },
+    body: [
+      "Here bar X is drawn on its own in the same place: Geometric layout (spine of M) in the bar X reader. The selected vertex is the central cube. Its twelve hexagons are flat, and each is pierced by one of the cube's edges.",
+      "An edge that leaves the 24 cubes ends on a tagged face; the half-edge with the primed tag carries on from the glued face. The selected wall is drawn as the faces it crosses, a flat surface in the manifold.",
+    ],
+    hint: "Drag to orbit. Pick another wall in the bar X reader to see its faces.",
+  },
+  {
     id: "cusps",
     title: "Cusps",
     target: '[aria-label="Cusp cross-sections"]',
-    action: { davisView: "cusps" },
+    action: { model: "davis", davisView: "cusps" },
     body: [
       "Near an ideal vertex, a horosphere cuts the cubes around it in equilateral triangles. In the cover these triangles close up into a flat torus, one per cusp: 16 cusps of 6 triangles, drawn as hexagons, and 4 cusps of 24.",
       "Sides with the same letter are glued. Clicking a triangle selects its cube.",

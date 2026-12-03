@@ -189,6 +189,13 @@ const DAVIS_VIEW_HEADERS: Partial<
   },
 };
 
+/** Inspector header for bar X in the geometric (spine of M) layout. */
+const SPINE_HEADER = {
+  label: "bar X: spine of M",
+  description:
+    "Each vertex is the centre of a chamber of M, each edge crosses the face between two chambers, and each relation polygon is pierced by the chamber edge it surrounds. Half-edges ending on tagged faces (a, a′) are glued.",
+};
+
 interface GenerationState {
   ball?: GeneratedCayleyBall;
   /** The system the ball was generated for (see `ball` in App). */
@@ -1221,10 +1228,30 @@ export function App() {
       if (on && spreadBarRelationCells) {
         handleBarRelationFamilyChange("shared-complex");
       }
+      // Most chamber centres sit near the rim of the Klein ball. Selecting
+      // the central vertex fills its relation polygons, which is the clearest
+      // first picture of the duality.
+      if (
+        on &&
+        cover &&
+        (spreadBarRelationCells ||
+          !cover.barX.vertices.some((vertex) => vertex.id === selectedNodeId))
+      ) {
+        const basepointId = cachedBarXSpineLayout(cover).basepointId;
+        if (basepointId) {
+          setSelectedNodeId(basepointId);
+          setSelectedCellId(undefined);
+        }
+      }
       setBarSpineLayout(on);
       setModel("bar-x");
     },
-    [handleBarRelationFamilyChange, spreadBarRelationCells],
+    [
+      cover,
+      handleBarRelationFamilyChange,
+      selectedNodeId,
+      spreadBarRelationCells,
+    ],
   );
 
   const handleCoverDiscoveryOptionsChange = useCallback(
@@ -2284,6 +2311,11 @@ export function App() {
       if (action.showGluedDual !== undefined) {
         setShowGluedDual(action.showGluedDual);
       }
+      if (action.barSpine) {
+        handleSpineLayoutChange(true);
+      } else if (action.model === "bar-x") {
+        setBarSpineLayout(false);
+      }
       const detailsSelector = action.openDetails;
       if (detailsSelector) {
         // The details element mounts only after the state above renders.
@@ -2303,6 +2335,7 @@ export function App() {
       handleExampleChange,
       handleBarRelationFamilyChange,
       handleRadiusChange,
+      handleSpineLayoutChange,
     ],
   );
 
@@ -2962,12 +2995,16 @@ export function App() {
           modelLabel={
             model === "davis" && davisView in DAVIS_VIEW_HEADERS
               ? DAVIS_VIEW_HEADERS[davisView]!.label
-              : currentModel.teachingLabel
+              : spineActive
+                ? SPINE_HEADER.label
+                : currentModel.teachingLabel
           }
           modelDescription={
             model === "davis" && davisView in DAVIS_VIEW_HEADERS
               ? DAVIS_VIEW_HEADERS[davisView]!.description
-              : currentModel.whyUseIt
+              : spineActive
+                ? SPINE_HEADER.description
+                : currentModel.whyUseIt
           }
           summary={inspectorSummary}
           warnings={warnings}

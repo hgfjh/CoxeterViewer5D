@@ -38,6 +38,8 @@ import { wallStyle, type WallScene } from "./wallScene";
  */
 export interface BarXSpineLayout {
   unavailableReason?: string;
+  /** The bar X vertex whose chamber is at the centre of the ball. */
+  basepointId?: string;
   /** Klein position (scaled) of each bar X vertex and ghost chamber. */
   positions: Map<string, Vec3>;
   /** For a bar X edge whose lift leaves D: its stub at each end vertex. */
@@ -194,6 +196,7 @@ export function buildBarXSpineLayout(
   }
 
   return {
+    basepointId: unitCell.basepointId,
     positions,
     gluedEdgeStubs,
     interiorEdgeIds,

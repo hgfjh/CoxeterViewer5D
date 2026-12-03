@@ -233,10 +233,20 @@ made of 24 ideal cubes, and match it with `bar X`.
 3. Turn on **Show the dual complex**. Each cube gets a vertex at its centre,
    each face an edge through it, and each cube edge a hexagon around it. This is
    `bar X`.
-4. Choose **Cusps**. Each card is one cusp's horosphere section: 16 hexagons
+4. Switch to **bar X** and, in the relation reader, turn on **Geometric layout
+   (spine of M)**. `bar X` is now drawn alone, in the same positions: the
+   central vertex is selected, and its 12 hexagons are flat, each pierced by an
+   edge of the central cube. Edges that leave the 24 cubes end on tagged faces
+   (`a`, `a′`). Pick a wall in **Select a wall**: it is drawn as the 12 faces
+   it crosses, one flat surface. Flip it and the arrows on its edges reverse.
+
+   ![bar X as the spine of M](screenshots/bar-x-spine.png)
+
+5. Switch back to **Davis complex**.
+6. Choose **Cusps**. Each card is one cusp's horosphere section: 16 hexagons
    of 6 triangles and 4 larger domains of 24. Sides with the same letter are
    glued, so each card is a torus. Click a triangle to select its cube.
-5. Choose **Inside**. Drag to look and fly with `W A S D` (on a touch screen,
+7. Choose **Inside**. Drag to look and fly with `W A S D` (on a touch screen,
    hold **Forward**, **Back**, **Up** or **Down**). The heads-up display
    names the cell you are in. When you cross a face, the cell label changes to
    the glued neighbour. The coloured balls are the cusps, in the same colours
