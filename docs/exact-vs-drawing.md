@@ -93,6 +93,12 @@ These views draw the cover as a hyperbolic manifold `M = H \ H^3`. See
 | Cusps       | the cusps (orbits of the vertex stabiliser); each cross-section's triangles, side pairings and orientability; the triangle shape | the scale (horosphere height); the shape of the developed domain, which depends on the order in which triangles were placed |
 | Inside      | the tiling of `H^3` seen from a point of `M`; which cell of `M` each chamber covers; which cusp each horoball belongs to         | horoball size and shading; edge width; face tint; fog; the cutoff at distance 7 and 64 crossings; the colours               |
 
+The **Geometric layout (spine of M)** option of `bar X` uses the same unit cell
+as Glued cells. Its vertex positions (chamber centres), edges (geodesics
+through face centres), flat relation polygons and wall faces are exact up to
+floating point; the choice of fundamental domain, the scale and the half-edge
+drawing of edges that leave `D` are drawing choices.
+
 "Exact" means exact up to floating point: positions come from the reflection
 data in double precision, and the inside view traces rays in single precision
 on the GPU.
